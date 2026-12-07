@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from conftest import load_fixture
+
+from invisible_engine.audio.wav import read_float
+from invisible_engine.cli import main
+from invisible_engine.contracts import EventsFile, GeneratorJob, GeneratorResult
+from invisible_engine.generate import run_generate
+from invisible_engine.io.jsonio import read_model
+
+
+def job_json(out: Path, **changes: Any) -> dict[str, Any]:
+    data = load_fixture("generator-job.valid.json") | {"outputDir": str(out)}
+    return data | changes
+
+
+def generate(out: Path, **changes: Any) -> GeneratorResult:
+    data = job_json(out, **changes)
+    return run_generate(GeneratorJob.model_validate(data), data)
+
+
+def test_writes_every_file_and_a_valid_result(tmp_path: Path) -> None:
+    result = generate(tmp_path)
+    assert read_model(tmp_path / "result.json", GeneratorResult) == result
+    frames, objects = 60, 4 * 6
+    assert result.motion.frames == frames and result.motion.objects == objects
+    assert (tmp_path / "motion.bin").stat().st_size == frames * objects * 5 * 4
+    events = read_model(tmp_path / "events.json", EventsFile)
+    assert len(events.events) == result.event_count == 1 + 2 + 3 + 4 + 1
+    rate, samples = read_float(tmp_path / "audio.wav")
+    assert rate == 48000 and samples.shape == (2, 96000)
+    assert result.audio.samples == 96000
+    assert result.loop_closure_error < 1e-9
+
+
+def test_result_uses_contract_field_names(tmp_path: Path) -> None:
+    generate(tmp_path)
+    raw = json.loads((tmp_path / "result.json").read_text(encoding="utf-8"))
+    assert {"schemaVersion", "jobId", "configHash", "durationInFrames", "loopClosureError"} <= set(
+        raw
+    )
+    assert raw["motion"]["byteOrder"] == "little"
+    assert raw["generator"] == {"type": "orbit-grid", "rings": 4, "perRing": 6, "maxRadius": 2.2}
+
+
+def test_same_job_gives_identical_files(tmp_path: Path) -> None:
+    a = generate(tmp_path / "a", jobId="first")
+    b = generate(tmp_path / "b", jobId="second")
+    assert a.config_hash == b.config_hash
+    for name in ("motion.bin", "events.json", "audio.wav"):
+        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
+    c = generate(tmp_path / "c", seed=8)
+    assert c.config_hash != a.config_hash
+
+
+def test_cli_generate_and_bad_config(tmp_path: Path, capsys: Any) -> None:
+    config = tmp_path / "job.json"
+    config.write_text(json.dumps(job_json(tmp_path / "out")), encoding="utf-8")
+    assert main(["generate", "--config", str(config)]) == 0
+    assert "generated S0001-gen" in capsys.readouterr().out
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(load_fixture("generator-job.invalid-range.json")), encoding="utf-8")
+    assert main(["generate", "--config", str(bad)]) == 2
