@@ -1,0 +1,28 @@
+# Dependencies and caches (all kept on drive E, never committed)
+node_modules/
+.cache/
+engine/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local machine configuration and secrets
+tools.json
+.env
+.env.*
+!.env.example
+
+# Reproducible or large production files
+shorts/*/generated/
+shorts/*/previews/
+shorts/*/output/
+episodes/*/previews/
+episodes/*/output/
+bench/
+
+# Logs and build output
+*.log
+out/
+build/
