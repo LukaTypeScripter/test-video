@@ -22,7 +22,8 @@ export function run(command: string, args: readonly string[], options: RunOption
   return new Promise((resolve, reject) => {
     if (options.logFile) fs.mkdirSync(path.dirname(options.logFile), { recursive: true });
     const log = options.logFile ? fs.createWriteStream(options.logFile, { flags: "a" }) : null;
-    log?.write(`\n$ ${command} ${args.join(" ")}\n`);
+    const started = Date.now();
+    log?.write(`\n[${new Date(started).toISOString()}] $ ${command} ${args.join(" ")}\n`);
 
     const child = spawn(command, args, {
       cwd: options.cwd,
@@ -49,7 +50,7 @@ export function run(command: string, args: readonly string[], options: RunOption
       reject(error);
     });
     child.on("close", (code) => {
-      log?.write(`[exit ${code ?? -1}]\n`);
+      log?.write(`[exit ${code ?? -1} after ${((Date.now() - started) / 1000).toFixed(1)} s]\n`);
       log?.end();
       resolve({ code: code ?? -1, stdout, stderr });
     });

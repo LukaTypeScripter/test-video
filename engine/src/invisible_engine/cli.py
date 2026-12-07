@@ -1,4 +1,8 @@
-"""Command line: python -m invisible_engine <generate|qa|version> [--config job.json]."""
+"""Command line: python -m invisible_engine <generate|qa|version> [--config job.json].
+
+Each command imports only what it needs. Loading scipy.signal for the sound voices took 28 s of a
+43 s start-up on the production machine, and QA does not use it.
+"""
 
 from __future__ import annotations
 
@@ -6,14 +10,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
-
-from pydantic import ValidationError
+from typing import Any
 
 from invisible_engine import ENGINE_VERSION
-from invisible_engine.contracts import GeneratorJob, MediaQaJob
-from invisible_engine.generate import run_generate
-from invisible_engine.io.jsonio import write_model
-from invisible_engine.media.qa import run_media_qa
+from invisible_engine.progress import stage
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -29,32 +29,50 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _generate(data: dict[str, Any]) -> str:
+    from invisible_engine.contracts import GeneratorJob
+    from invisible_engine.generate import run_generate
+
+    stage("generate: modules loaded")
+    job = GeneratorJob.model_validate(data)
+    result = run_generate(job, data)
+    stage("generate: done")
+    return (
+        f"generated {result.job_id}: {result.motion.frames} frames, "
+        f"{result.motion.objects} objects, {result.event_count} events, "
+        f"loop closure {result.loop_closure_error:.2e}"
+    )
+
+
+def _qa(data: dict[str, Any]) -> str:
+    from invisible_engine.contracts import MediaQaJob
+    from invisible_engine.io.jsonio import write_model
+    from invisible_engine.media.qa import run_media_qa
+
+    stage("qa: modules loaded")
+    job = MediaQaJob.model_validate(data)
+    result = run_media_qa(job)
+    write_model(Path(job.output_path), result)
+    stage("qa: done")
+    statuses = [check.status for check in result.checks]
+    return (
+        f"qa {result.job_id}: {statuses.count('pass')} pass, "
+        f"{statuses.count('warn')} warn, {statuses.count('fail')} fail"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "version":
         print(ENGINE_VERSION)
         return 0
 
+    from pydantic import ValidationError
+
     config: Path = args.config
     try:
         data = json.loads(config.read_text(encoding="utf-8"))
-        if args.command == "generate":
-            job = GeneratorJob.model_validate(data)
-            result = run_generate(job, data)
-            print(
-                f"generated {result.job_id}: {result.motion.frames} frames, "
-                f"{result.motion.objects} objects, {result.event_count} events, "
-                f"loop closure {result.loop_closure_error:.2e}"
-            )
-        else:
-            qa_job = MediaQaJob.model_validate(data)
-            qa_result = run_media_qa(qa_job)
-            write_model(Path(qa_job.output_path), qa_result)
-            statuses = [check.status for check in qa_result.checks]
-            print(
-                f"qa {qa_result.job_id}: {statuses.count('pass')} pass, "
-                f"{statuses.count('warn')} warn, {statuses.count('fail')} fail"
-            )
+        print(_generate(data) if args.command == "generate" else _qa(data))
     except (OSError, json.JSONDecodeError, ValidationError) as error:
         print(f"{config}: {error}", file=sys.stderr)
         return 2

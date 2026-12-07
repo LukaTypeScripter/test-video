@@ -25,6 +25,7 @@ from invisible_engine.media.checks import (
     picture_checks,
     technical_checks,
 )
+from invisible_engine.progress import stage
 
 
 def _expected(job: MediaQaJob) -> Expected:
@@ -87,6 +88,7 @@ def run_media_qa(job: MediaQaJob) -> MediaQaResult:
         "ffmpeg": ffmpeg.tool_version(job.ffmpeg_path),
         "ffprobe": ffmpeg.tool_version(job.ffprobe_path),
     }
+    stage("qa: tool versions read")
     checks: list[Check] = []
     info: FileInfo | None = None
 
@@ -97,6 +99,7 @@ def run_media_qa(job: MediaQaJob) -> MediaQaResult:
             info = file_info(ffmpeg.probe(job.ffprobe_path, render), render.stat().st_size)
         except (RuntimeError, ValueError) as error:
             checks.append(Check("file-readable", "technical", "fail", str(error)))
+        stage("qa: probe done")
 
     if info is not None:
         checks.extend(technical_checks(info, expected))
@@ -109,7 +112,9 @@ def run_media_qa(job: MediaQaJob) -> MediaQaResult:
                 max_freeze_s=thresholds.max_freeze_s,
                 max_silence_s=thresholds.max_silence_s,
             )
+            stage("qa: picture and audio analysis done")
             frames = ffmpeg.gray_frames(job.ffmpeg_path, render)
+            stage(f"qa: {len(frames)} frames decoded for picture checks")
             checks.extend(picture_checks(analysis, frames, expected, thresholds))
             if has_audio:
                 checks.extend(audio_checks(analysis, thresholds))
