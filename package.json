@@ -1,0 +1,46 @@
+{
+  "name": "invisible-layer-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "INVISIBLE LAYER production engine: Remotion and Python, local and zero-budget.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.ts",
+    "setup:engine": "node scripts/setup/sync-engine.ts",
+    "contracts": "node scripts/contracts.ts",
+    "contracts:check": "node scripts/contracts.ts --check",
+    "make-short": "node scripts/make-short.ts",
+    "render": "node scripts/render.ts",
+    "qa": "node scripts/qa.ts",
+    "smoke": "node scripts/smoke.ts",
+    "bench": "node scripts/bench.ts",
+    "studio": "node scripts/studio.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "py": "node scripts/py.ts",
+    "check": "npm run typecheck && npm run test && npm run contracts:check && npm run py -- check"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@remotion/three": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

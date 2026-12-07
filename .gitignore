@@ -18,6 +18,9 @@ tools.json
 shorts/*/generated/
 shorts/*/previews/
 shorts/*/output/
+shorts/*/qa/work/
+# The smoke test rebuilds this Short on every run
+shorts/S0000-smoke/
 episodes/*/previews/
 episodes/*/output/
 bench/
