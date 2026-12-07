@@ -82,6 +82,12 @@ async function generateModels(schemaFile: string, outFile: string): Promise<void
   if (result.code !== 0) {
     throw new Error(`datamodel-codegen failed (exit ${result.code}):\n${result.stderr}`);
   }
+  // The generator writes CRLF on Windows; the repository stores LF (.gitattributes).
+  fs.writeFileSync(outFile, lf(fs.readFileSync(outFile, "utf8")), "utf8");
+}
+
+function lf(text: string): string {
+  return text.replace(/\r\n/g, "\n");
 }
 
 function writeText(file: string, text: string): void {
@@ -109,7 +115,9 @@ async function main(): Promise<void> {
 
   const stale: string[] = [];
   const same = (a: string, b: string): boolean =>
-    fs.existsSync(a) && fs.existsSync(b) && fs.readFileSync(a, "utf8") === fs.readFileSync(b, "utf8");
+    fs.existsSync(a) &&
+    fs.existsSync(b) &&
+    lf(fs.readFileSync(a, "utf8")) === lf(fs.readFileSync(b, "utf8"));
   if (!same(freshSchema, SCHEMA_FILE)) stale.push(path.relative(REPO_ROOT, SCHEMA_FILE));
   if (!same(freshModels, MODELS_FILE)) stale.push(path.relative(REPO_ROOT, MODELS_FILE));
   if (stale.length > 0) {
