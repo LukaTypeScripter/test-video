@@ -1,0 +1,237 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { bundle } from "@remotion/bundler";
+import { ensureBrowser, makeCancelSignal, renderMedia, selectComposition } from "@remotion/renderer";
+import type { GeneratorResult } from "../../src/domain/contracts/generator.ts";
+import { GeneratorResult as GeneratorResultSchema } from "../../src/domain/contracts/generator.ts";
+import { CACHE_DIR, REPO_ROOT } from "./env.ts";
+import { SERVED_FOLDERS, startFileServer } from "./file-server.ts";
+import { JobRecord, newJobId, type RenderJob, type RenderPreset } from "./jobs.ts";
+import { readJson } from "./json-file.ts";
+import { runMediaQa } from "./qa-runner.ts";
+import { setShortStatus, shortPaths, type ShortPaths } from "./shorts.ts";
+
+const COMPOSITION_ID = "SatisfyingShort";
+const ENTRY_POINT = path.join(REPO_ROOT, "src", "index.ts");
+const GL = "angle" as const;
+
+const PRESETS = {
+  preview: { scale: 0.5, crf: 28, x264Preset: "veryfast" },
+  standard: { scale: 1, crf: 18, x264Preset: "medium" },
+  high: { scale: 1, crf: 14, x264Preset: "slow" },
+} as const satisfies Record<RenderPreset, { scale: number; crf: number; x264Preset: string }>;
+
+export interface RenderOptions {
+  concurrency?: number;
+  /** Render only these frames (inclusive). For benchmarks and smoke tests. */
+  frameRange?: [number, number];
+  /** Write the validated file here instead of the standard location. */
+  outputPath?: string;
+  retryOf?: string;
+  echoProgress?: boolean;
+}
+
+function nextFinalPath(paths: ShortPaths): string {
+  fs.mkdirSync(paths.outputDir, { recursive: true });
+  const versions = fs
+    .readdirSync(paths.outputDir)
+    .map((name) => /^final-v(\d{3})\.mp4$/.exec(name)?.[1])
+    .filter((v): v is string => v !== undefined)
+    .map(Number);
+  const next = (versions.length > 0 ? Math.max(...versions) : 0) + 1;
+  return path.join(paths.outputDir, `final-v${String(next).padStart(3, "0")}.mp4`);
+}
+
+function defaultOutputPath(paths: ShortPaths, preset: RenderPreset): string {
+  if (preset === "preview") {
+    fs.mkdirSync(paths.previewsDir, { recursive: true });
+    return path.join(paths.previewsDir, "preview.mp4");
+  }
+  return nextFinalPath(paths);
+}
+
+let cachedServeUrl: string | null = null;
+
+async function getServeUrl(job: JobRecord): Promise<string> {
+  if (cachedServeUrl) return cachedServeUrl;
+  job.update({ stage: "bundling" });
+  cachedServeUrl = await bundle({
+    entryPoint: ENTRY_POINT,
+    enableCaching: true,
+    // One fixed folder, replaced on each run, instead of a new temp folder per render.
+    outDir: path.join(CACHE_DIR, "remotion-bundle"),
+    onProgress: () => undefined,
+  });
+  return cachedServeUrl;
+}
+
+/** Renders a Short to MP4, validates it, and only then gives it its final name. Never overwrites a final. */
+export async function renderShort(itemDir: string, preset: RenderPreset, options: RenderOptions = {}): Promise<RenderJob> {
+  const paths = shortPaths(itemDir);
+  const result: GeneratorResult = readJson(paths.resultFile, GeneratorResultSchema);
+  const settings = PRESETS[preset];
+  const concurrency = options.concurrency ?? Math.max(1, Math.floor(os.availableParallelism() / 2));
+  const [first, last] = options.frameRange ?? [0, result.durationInFrames - 1];
+  const totalFrames = last - first + 1;
+  const jobId = newJobId();
+  fs.mkdirSync(paths.jobsDir, { recursive: true });
+
+  const record = new JobRecord(path.join(paths.jobsDir, `${jobId}.json`), {
+    jobId,
+    item: path.relative(REPO_ROOT, paths.dir).split(path.sep).join("/"),
+    composition: COMPOSITION_ID,
+    preset,
+    settings: {
+      scale: settings.scale,
+      crf: settings.crf,
+      x264Preset: settings.x264Preset,
+      concurrency,
+      gl: GL,
+      width: Math.round(result.width * settings.scale),
+      height: Math.round(result.height * settings.scale),
+      fps: result.fps,
+      durationInFrames: totalFrames,
+    },
+    input: { resultFile: path.relative(paths.dir, paths.resultFile).split(path.sep).join("/"), showSafeArea: false },
+    status: "queued",
+    stage: "queued",
+    progress: { renderedFrames: 0, encodedFrames: 0, totalFrames, fraction: 0 },
+    createdAt: new Date().toISOString(),
+    startedAt: null,
+    finishedAt: null,
+    elapsedMs: null,
+    timings: {},
+    tempPath: path.join(paths.jobsDir, `${jobId}.partial.mp4`),
+    outputPath: null,
+    logFile: path.join(paths.jobsDir, `${jobId}.log`),
+    error: null,
+    retryOf: options.retryOf ?? null,
+  });
+
+  const started = Date.now();
+  const { cancel, cancelSignal } = makeCancelSignal();
+  let cancelled = false;
+  const onSigint = (): void => {
+    cancelled = true;
+    record.log("cancel requested");
+    cancel();
+  };
+  process.once("SIGINT", onSigint);
+  const server = await startFileServer(REPO_ROOT, SERVED_FOLDERS);
+  let mark = Date.now();
+  const lap = (stage: string): void => {
+    const now = Date.now();
+    record.update({ timings: { ...record.value.timings, [stage]: now - mark } });
+    mark = now;
+  };
+
+  try {
+    record.update({ status: "preparing", stage: "browser", startedAt: new Date().toISOString() });
+    await ensureBrowser();
+    lap("browser");
+    const serveUrl = await getServeUrl(record);
+    lap("bundle");
+    const inputProps = { resultUrl: server.urlFor(paths.resultFile), showSafeArea: false, result: null };
+    record.log(`resultUrl ${inputProps.resultUrl}`);
+
+    record.update({ stage: "selecting composition" });
+    const composition = await selectComposition({
+      serveUrl,
+      id: COMPOSITION_ID,
+      inputProps,
+      chromiumOptions: { gl: GL },
+      logLevel: "warn",
+    });
+    lap("select");
+
+    record.update({ status: "rendering", stage: "rendering frames" });
+    let lastWrite = 0;
+    await renderMedia({
+      serveUrl,
+      composition,
+      inputProps,
+      codec: "h264",
+      audioCodec: "aac",
+      // Limited-range BT.709 with matching tags, the HD standard. Remotion 4's "default" leaves the
+      // range unset, and frames captured as JPEG then come out as full-range yuvj420p.
+      colorSpace: "bt709",
+      crf: settings.crf,
+      x264Preset: settings.x264Preset,
+      scale: settings.scale,
+      concurrency,
+      frameRange: [first, last],
+      chromiumOptions: { gl: GL },
+      outputLocation: record.value.tempPath,
+      overwrite: true,
+      cancelSignal,
+      logLevel: "warn",
+      onProgress: ({ renderedFrames, encodedFrames, progress, stitchStage }) => {
+        const now = Date.now();
+        if (now - lastWrite < 500 && progress < 1) return;
+        lastWrite = now;
+        record.update({
+          stage: stitchStage === "muxing" ? "muxing audio" : "rendering and encoding",
+          progress: { renderedFrames, encodedFrames, totalFrames, fraction: Number(progress.toFixed(4)) },
+        });
+        if (options.echoProgress) {
+          process.stdout.write(`\r  ${renderedFrames}/${totalFrames} rendered, ${encodedFrames} encoded (${Math.round(progress * 100)}%)   `);
+        }
+      },
+    });
+    if (options.echoProgress) process.stdout.write("\n");
+    lap("render");
+
+    record.update({ status: "finalizing", stage: "validating output" });
+    const probe = await runMediaQa({
+      paths,
+      renderPath: record.value.tempPath,
+      mode: "probe",
+      jobId: `${jobId}-probe`,
+      expected: {
+        width: record.value.settings.width,
+        height: record.value.settings.height,
+        fps: result.fps,
+        durationInFrames: totalFrames,
+        loop: false,
+        hasAudio: true,
+      },
+      generatedAudioPath: null,
+      reportName: `${jobId}.probe`,
+    });
+    lap("validate");
+    const failures = probe.checks.filter((check) => check.status === "fail");
+    if (failures.length > 0) {
+      throw new Error(`Output validation failed: ${failures.map((f) => `${f.id}: ${f.message}`).join("; ")}`);
+    }
+
+    const finalPath = options.outputPath ?? defaultOutputPath(paths, preset);
+    if (preset !== "preview" && fs.existsSync(finalPath)) throw new Error(`Refusing to overwrite ${finalPath}`);
+    fs.mkdirSync(path.dirname(finalPath), { recursive: true });
+    fs.renameSync(record.value.tempPath, finalPath);
+    record.update({
+      status: "completed",
+      stage: "done",
+      outputPath: finalPath,
+      finishedAt: new Date().toISOString(),
+      elapsedMs: Date.now() - started,
+      progress: { ...record.value.progress, fraction: 1 },
+    });
+    if (!options.frameRange) setShortStatus(paths, preset === "preview" ? "previewed" : "rendered");
+    return record.value;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    record.log(`error: ${message}`);
+    record.update({
+      status: cancelled ? "cancelled" : "failed",
+      stage: cancelled ? "cancelled" : "failed",
+      error: message,
+      finishedAt: new Date().toISOString(),
+      elapsedMs: Date.now() - started,
+    });
+    return record.value;
+  } finally {
+    process.off("SIGINT", onSigint);
+    await server.close();
+  }
+}
