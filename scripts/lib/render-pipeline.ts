@@ -15,6 +15,11 @@ import { setShortStatus, shortPaths, type ShortPaths } from "./shorts.ts";
 const COMPOSITION_ID = "SatisfyingShort";
 const ENTRY_POINT = path.join(REPO_ROOT, "src", "index.ts");
 const GL = "angle" as const;
+/**
+ * How long a page may wait for data (delayRender) before the render fails. Remotion's default is
+ * 30 s; on the production machine a 2.3 MB motion file once took longer than that to arrive.
+ */
+const LOAD_TIMEOUT_MS = 180_000;
 
 const PRESETS = {
   preview: { scale: 0.5, crf: 28, x264Preset: "veryfast" },
@@ -141,6 +146,7 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
       id: COMPOSITION_ID,
       inputProps,
       chromiumOptions: { gl: GL },
+      timeoutInMilliseconds: LOAD_TIMEOUT_MS,
       logLevel: "warn",
     });
     lap("select");
@@ -162,6 +168,7 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
       concurrency,
       frameRange: [first, last],
       chromiumOptions: { gl: GL },
+      timeoutInMilliseconds: LOAD_TIMEOUT_MS,
       outputLocation: record.value.tempPath,
       overwrite: true,
       cancelSignal,

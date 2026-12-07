@@ -50,6 +50,21 @@ describe("file server", () => {
     expect(() => server.urlFor(path.join(root, "..", "elsewhere.txt"))).toThrow();
   });
 
+  it("serves concurrent requests for one file, and a changed file afresh", async () => {
+    const file = path.join(root, "shorts", "S0001-a b", "changing.bin");
+    fs.writeFileSync(file, Buffer.from([1, 1, 1]));
+    const url = server.urlFor(file);
+    const bodies = await Promise.all(
+      Array.from({ length: 8 }, async () => [...new Uint8Array(await (await fetch(url)).arrayBuffer())]),
+    );
+    expect(bodies).toEqual(Array.from({ length: 8 }, () => [1, 1, 1]));
+
+    fs.writeFileSync(file, Buffer.from([2, 2, 2, 2]));
+    const later = new Date(Date.now() + 5000);
+    fs.utimesSync(file, later, later); // a distinct mtime even on coarse file-system clocks
+    expect([...new Uint8Array(await (await fetch(url)).arrayBuffer())]).toEqual([2, 2, 2, 2]);
+  });
+
   it("refuses writes", async () => {
     expect((await fetch(`${server.baseUrl}/shorts/x`, { method: "POST" })).status).toBe(405);
   });

@@ -19,6 +19,19 @@ const MIME: Readonly<Record<string, string>> = {
 /** Top-level repository folders the renderer and Studio may read generated media from. */
 export const SERVED_FOLDERS = ["shorts", "episodes", "library", "bench"] as const;
 
+/**
+ * Files up to this size are read once and served from memory. Every render tab fetches the same
+ * motion and audio files; on the production machine, parallel reads of one file were slow enough
+ * to exceed Remotion's load timeout (2026-12-07). A changed file (size or mtime) is read again.
+ */
+const CACHE_FILE_LIMIT_BYTES = 64 * 1024 * 1024;
+
+interface CacheEntry {
+  readonly mtimeMs: number;
+  readonly size: number;
+  readonly data: Promise<Buffer>;
+}
+
 export interface FileServer {
   readonly baseUrl: string;
   /** URL for an absolute file path under the server root. */
@@ -33,6 +46,18 @@ export interface FileServer {
 export function startFileServer(root: string, allowedTopFolders: readonly string[], port = 0): Promise<FileServer> {
   const rootResolved = path.resolve(root);
   const allowed = allowedTopFolders.map((folder) => path.join(rootResolved, folder) + path.sep);
+  const cache = new Map<string, CacheEntry>();
+
+  /** The file's bytes from memory, read once; concurrent requests share one read. */
+  const cachedBytes = (filePath: string, stat: fs.Stats): Promise<Buffer> | null => {
+    if (stat.size > CACHE_FILE_LIMIT_BYTES) return null;
+    const hit = cache.get(filePath);
+    if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) return hit.data;
+    const data = fs.promises.readFile(filePath);
+    cache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+    data.catch(() => cache.delete(filePath));
+    return data;
+  };
 
   const server = http.createServer((request, response) => {
     response.setHeader("Access-Control-Allow-Origin", "*");
@@ -95,7 +120,15 @@ export function startFileServer(root: string, allowedTopFolders: readonly string
       response.end();
       return;
     }
-    fs.createReadStream(filePath, { start, end }).pipe(response);
+    const bytes = cachedBytes(filePath, stat);
+    if (!bytes) {
+      fs.createReadStream(filePath, { start, end }).pipe(response);
+      return;
+    }
+    bytes.then(
+      (data) => response.end(data.subarray(start, end + 1)),
+      (error: unknown) => response.destroy(error instanceof Error ? error : new Error(String(error))),
+    );
   });
 
   return new Promise((resolve, reject) => {
