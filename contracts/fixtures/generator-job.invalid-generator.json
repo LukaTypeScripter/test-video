@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "S0001-gen",
+  "generator": { "type": "particle-storm", "count": 100 },
+  "seed": 7,
+  "fps": 30,
+  "durationInFrames": 60,
+  "width": 1080,
+  "height": 1920,
+  "loop": true,
+  "audio": { "sampleRate": 48000, "peakDbfs": -1 },
+  "outputDir": "E:/engine-editor/shorts/S0001-example/generated"
+}

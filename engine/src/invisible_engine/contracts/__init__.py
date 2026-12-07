@@ -1,0 +1,41 @@
+"""Contract models, generated from the Zod schemas in src/domain/contracts.
+
+models.py is generated: never edit it by hand. Change the Zod schema, then run `npm run contracts`.
+`npm run contracts:check` fails when models.py is out of date.
+"""
+
+from invisible_engine.contracts.models import (
+    AudioInfo,
+    AudioSettings,
+    EventsFile,
+    FileMetadata,
+    GeneratorJob,
+    GeneratorResult,
+    GeneratorSpec,
+    MediaExpectations,
+    MediaQaJob,
+    MediaQaResult,
+    MediaThresholds,
+    MotionManifest,
+    OrbitGridParams,
+    QaCheck,
+    SoundEvent,
+)
+
+__all__ = [
+    "AudioInfo",
+    "AudioSettings",
+    "EventsFile",
+    "FileMetadata",
+    "GeneratorJob",
+    "GeneratorResult",
+    "GeneratorSpec",
+    "MediaExpectations",
+    "MediaQaJob",
+    "MediaQaResult",
+    "MediaThresholds",
+    "MotionManifest",
+    "OrbitGridParams",
+    "QaCheck",
+    "SoundEvent",
+]
