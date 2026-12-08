@@ -115,6 +115,35 @@ Per generator:
 
 Order: Sorting Machine → Packet Flow → Chip Assembly, each reviewed before the next starts.
 
+**Creator decisions, 2026-12-08:** "create more satisfying video for youtube" started Step 3 with
+the Sorting Machine. The creator then pointed to two reference videos, "14 Oddly Satisfying 2D
+Simulations | 8 Minutes of Pure Satisfaction" (channel 2D Satisfy) and "A ball from 1 to 1,000,000
+When will it reach 1,000,000?" (channel 2D Satisfying), and chose "finish sorting, then sims": the
+next generator family is **2D physics simulations**, ahead of Packet Flow and Chip Assembly. Only the
+titles and channel names of the references could be read (oEmbed); the videos were not watched.
+
+### 3A. Sorting Machine (built 2026-12-08)
+
+- [x] Python generator with tests: bitonic network (sorts every 0-1 input up to 16 and every
+  permutation of 8), determinism, exact loop closure, event ordering, counter, crescendo
+- [x] React Three Fiber renderer: lit chips with additive glow halos, scanline, camera rig, circuit
+  board, flash, vignette; a swap counter in the brand fonts (taken from the counter reference)
+- [x] Sound design pass: wood strikes pitched by value, quiet checks, crescendo into the payoff,
+  sweep run, chord loudest (measured with a short-term level map)
+- [ ] A sandbox composition in Remotion Studio with prop editing (`npm run still` is used instead
+  for look checks)
+- [ ] Two contrasting 20-second previews that look clearly different (one so far: S0002)
+- [x] QA passes: S0002 `final-v002.mp4`, 21 of 21 (see `PROJECT_STATE.md`)
+
+### 3B. 2D physics simulations (next, creator's choice)
+
+Satisfying 2D physics in the style of the references: for example a ball bouncing inside spinning
+rings with gaps, each bounce a note in the Short's key, the payoff when it breaks out; or a counter
+climbing toward a goal. Deterministic simulation in Python (fixed time step, seeded), bounces as
+sound events, drawn in 2D. Original visuals and melodies only: no copied songs, characters or
+channel branding. Physics sims end in an outcome rather than a loop, so this generator may set
+`loop: false`. Details to be planned before building.
+
 **Gate:** the creator approves look and sound for each generator.
 
 ---

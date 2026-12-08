@@ -1,11 +1,35 @@
 # Project State
 
 **Last updated:** 2026-12-08
-**Current step:** 2 — Foundation, in progress on branch `step-2-foundation`, plus the creator-approved
-sound and payoff upgrade (committed as `04878f2`, see below).
-**Next action:** the creator listens to `shorts/S0001-orbit-sync/previews/compare-before.mp4` and
-`compare-after.mp4` and says whether the payoff hit sounds flattened (see "Limiter finding"). Then the
-Step 2 gate: confirm or swap the Step 3 generator concepts (see "Open decisions").
+**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. Sorting Machine built;
+2D physics simulations next (creator's choice, see `docs/IMPLEMENTATION_PLAN.md` Step 3).
+**Next action:** the creator watches `shorts/S0002-sort-64/output/final-v002.mp4` on a phone, on
+loop, with sound, and reviews `shorts/S0002-sort-64/publishing.md`. Then plan and build the 2D physics
+simulation generator. Still open from before: whether S0001's payoff hit sounds flattened.
+
+## Sorting Machine and S0002 (2026-12-08)
+
+- Creator asked "create more satisfying video for youtube"; Step 3 started with the Sorting Machine.
+  Mid-build the creator sent two references (2D physics sims, a ball counting to 1,000,000; titles only,
+  read via oEmbed) and chose "finish sorting, then sims". The counter reference shaped S0002's swap
+  counter.
+- Commits: `00a0137` generator and scene (engine 0.3.0, contracts, fonts), `e213def` make-short
+  `--generator` and `npm run still`.
+- S0002 `sort-64`: 64 chips, bitonic, 20 s, seed 11, F major pentatonic, wood, reverb 0.25.
+  21 stages, 672 comparisons, 322 swaps (counted from `events.json`; matches the on-screen counter).
+- Sound, short-term level map (400 ms windows): early sort -18 to -22 dB, building to about -13 dB,
+  loudest on the sweep and chord (-12.1 dB), relaxing through the scatter. Mix -14.0 LUFS, true peak
+  -1.6 dBTP, limiter cut up to 4.7 dB (first mix: 2.8 dB, but the chord was no louder than the stages).
+- Renders, standard preset, 1080×1920, 600 frames, concurrency 12: `final-v001.mp4` 45.8 s (51.5 ms per
+  frame), QA pass with 1 warning (motion-from-start: opening mean 0.305 against 0.308 needed, because the
+  loop opened on 0.3 s of rest); `final-v002.mp4` 33.5 s (33.8 ms per frame) after the first stage moved
+  to frame 0, **QA pass, 21 of 21** (`shorts/S0002-sort-64/qa/final-v002.qa.md`).
+- No Remotion audio-download retries in either render (the job-record fix `68270e4`; the machine is also
+  much faster than on 2026-12-07, so this does not isolate the fix).
+- Publishing draft (titles, description, keywords, pinned comment, cover frames):
+  `shorts/S0002-sort-64/publishing.md`. Not approved, not uploaded.
+- Fonts: `@fontsource/ibm-plex-mono` 5.3.2 and `@fontsource/space-grotesk` 5.3.1, OFL 1.1, installed
+  with TLS certificate checks on (`NODE_TLS_REJECT_UNAUTHORIZED` unset for the command); 0 vulnerabilities.
 
 ## Done after the restart (2026-12-08)
 
@@ -103,7 +127,7 @@ Approved by the creator ("yea") after the proposal in the conversation. In the w
 ## Open decisions
 
 1. Git: local only for now. Add a private remote later if wanted.
-2. Step 3 generator concepts (Sorting Machine, Packet Flow, Chip Assembly): confirm or swap at the Step 2 gate.
+2. Step 3 order after the Sorting Machine: 2D physics simulations next (creator, 2026-12-08); Packet Flow and Chip Assembly after that, unless the creator swaps them.
 
 ## Installed so far
 
