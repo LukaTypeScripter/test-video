@@ -1,11 +1,30 @@
 # Project State
 
 **Last updated:** 2026-12-08
-**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. Sorting Machine built;
-2D physics simulations next (creator's choice, see `docs/IMPLEMENTATION_PLAN.md` Step 3).
-**Next action:** the creator watches `shorts/S0002-sort-64/output/final-v002.mp4` on a phone, on
-loop, with sound, and reviews `shorts/S0002-sort-64/publishing.md`. Then plan and build the 2D physics
-simulation generator. Still open from before: whether S0001's payoff hit sounds flattened.
+**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. Sorting Machine and
+Escape Rings (2D physics) built; see `docs/IMPLEMENTATION_PLAN.md` Step 3.
+**Next action:** the creator watches `shorts/S0003-escape-8/output/final-v001.mp4` and
+`shorts/S0002-sort-64/output/final-v002.mp4` on a phone, on loop, with sound, and reviews each
+`publishing.md`. Still open from before: whether S0001's payoff hit sounds flattened.
+
+## Research and Escape Rings, S0003 (2026-12-08)
+
+- Creator asked to research which satisfying videos get the most views and copy that style. Result
+  (details and caveats in `docs/IMPLEMENTATION_PLAN.md` 3B): the "will the ball escape?" ring format
+  is the best-documented hit in 2D satisfying sims; view figures are second-hand. Style copied, not
+  any video: own physics, look and melody.
+- Commits: `6b30205` generator, scene, contracts, tests; `89cfca6` engine 0.4.0.
+- S0003 `escape-8`: 8 rings, 20 s, seed 11, A major pentatonic, glass, reverb 0.3. 60 bounces, 7 ring
+  breaks, the last escape and chord at 16.69 s (counted from `events.json`).
+- Sound, short-term level map: about -20 dB at the start, -15 to -16 dB around the breaks, loudest
+  at the last escape and chord (-12.9 dB), the redraw run settling after. Mix -14.0 LUFS, true peak
+  -1.5 dBTP, limiter cut up to 3.7 dB.
+- Render, standard preset, 1080×1920: `final-v001.mp4` in 37.8 s (33.5 ms per frame), **QA pass,
+  21 of 21** on the first render (`shorts/S0003-escape-8/qa/final-v001.qa.md`).
+- Tuning measured on 4 seeds × 3 sizes: gravity 9 gave about 2 bounces a second and 2 of 4 seeds
+  could not fit 8 rings in 20 s; gravity 28 with faster throws gives about 3.5 a second, and every
+  tried seed fits in under 1 s of search.
+- Publishing draft: `shorts/S0003-escape-8/publishing.md`. Not approved, not uploaded.
 
 ## Sorting Machine and S0002 (2026-12-08)
 

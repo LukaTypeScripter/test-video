@@ -135,14 +135,27 @@ titles and channel names of the references could be read (oEmbed); the videos we
 - [ ] Two contrasting 20-second previews that look clearly different (one so far: S0002)
 - [x] QA passes: S0002 `final-v002.mp4`, 21 of 21 (see `PROJECT_STATE.md`)
 
-### 3B. 2D physics simulations (next, creator's choice)
+### 3B. 2D physics simulations: Escape Rings (built 2026-12-08)
 
-Satisfying 2D physics in the style of the references: for example a ball bouncing inside spinning
-rings with gaps, each bounce a note in the Short's key, the payoff when it breaks out; or a counter
-climbing toward a goal. Deterministic simulation in Python (fixed time step, seeded), bounces as
-sound events, drawn in 2D. Original visuals and melodies only: no copied songs, characters or
-channel branding. Physics sims end in an outcome rather than a loop, so this generator may set
-`loop: false`. Details to be planned before building.
+**Research, 2026-12-08** (creator: "research the internet, see which satisfying video has the most
+views, and let's copy that style"). No ranked list of most-viewed satisfying videos exists in the
+results. The best-documented hit format in 2D satisfying sims is "will the ball escape?": a ball
+bouncing in spinning rings with gaps, notes on each bounce. Know Your Meme traces it to YouTube
+Shorts, November 2023; search summaries report one video at about 67 million views in four months
+and a Short at about 4.4 million in three. Second-hand figures: the pages and YouTube's view counts
+could not be fetched. Other formats found: marble races (Jelle's Marble Runs, about 1.5 million
+subscribers), weapon-ball battles (2025), brick-breaker sims. The style is copied, not any video:
+own physics, look and melody; no copied songs, characters or branding. Familiar public-domain
+melodies (the trend's other hook) would need chromatic notes in the sound contract: not done.
+
+- [x] Python generator with tests: fixed-step physics with exact contact, seeded search for a
+  throw that fills the loop (hook escape in 0.6–2.4 s, even spacing), exact loop closure
+- [x] 2D renderer: canvas neon rings, shards, streaked ball, bounce counter with a pip per ring
+- [x] Sound design pass: bounce melody climbing an octave, break strikes, chord at the last escape,
+  rising run as the rings redraw; level map checked (S0003)
+- [ ] A sandbox composition in Remotion Studio with prop editing (stills used instead)
+- [ ] Two contrasting previews (one so far: S0003)
+- [x] QA passes: S0003 `final-v001.mp4`, 21 of 21 on the first render (see `PROJECT_STATE.md`)
 
 **Gate:** the creator approves look and sound for each generator.
 
