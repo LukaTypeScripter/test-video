@@ -36,13 +36,15 @@ CHANNELS = ["x", "y", "z", "length", "pop", "glow"]
 SCENE_CHANNELS = ["zoom", "yaw", "flash", "scanY", "scanAlpha", "counter", "solved"]
 
 # The shape of the loop, in seconds. What is left of the duration goes to the sort.
-START_S = 0.3  # the shuffle at rest before the first stage
+# The first stage starts on frame 0: viewers decide in the first half-second, so the video opens
+# in motion and the shuffle rests at the end of the loop instead.
+START_S = 0.0  # the shuffle at rest before the first stage
 SWEEP_GAP_S = 0.15  # sorted, before the scanline sets off
 SWEEP_S = 1.6  # the scanline's trip down the stack
 HOLD_S = 1.4  # after the chord, before the scatter
 SCATTER_S = 1.3  # first chip leaving to last chip landing
 SCATTER_TRAVEL_S = 0.7  # one chip's flight in the scatter
-REST_S = 0.35  # the shuffle at rest before the loop ends
+REST_S = 0.65  # the shuffle at rest before the loop ends
 MIN_STAGE_S = 0.3  # the shortest average stage that still reads
 TAIL_S = START_S + SWEEP_GAP_S + SWEEP_S + HOLD_S + SCATTER_S + REST_S
 
