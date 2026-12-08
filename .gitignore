@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 
 # Local machine configuration and secrets
+.secrets/
 tools.json
 .env
 .env.*

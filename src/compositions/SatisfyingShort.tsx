@@ -30,7 +30,8 @@ export const calculateShortMetadata: CalculateMetadataFunction<SatisfyingShortPr
   };
 };
 
-const Scene: React.FC<{ result: GeneratorResult; resultUrl: string }> = ({ result, resultUrl }) => {
+/** The generator's scene and its sound, as rendered into the Short. */
+export const Scene: React.FC<{ result: GeneratorResult; resultUrl: string }> = ({ result, resultUrl }) => {
   const motion = useMotion(siblingUrl(resultUrl, result.motion.file), result.motion);
   const scene = useMotion(siblingUrl(resultUrl, result.scene.file), result.scene);
   const Generator = GENERATOR_SCENES[result.generator.type];

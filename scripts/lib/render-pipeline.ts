@@ -301,3 +301,67 @@ export async function renderStills(itemDir: string, frames: number[], options: S
     await server.close();
   }
 }
+
+/** YouTube refuses thumbnails over 2 MB. */
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
+
+export interface Cover {
+  frame: number;
+  headline: string;
+  headlineTop: number;
+}
+
+/**
+ * Renders the YouTube cover of a Short: the chosen frame with the hook headline, full size, as
+ * output/cover.jpg. Quality steps down until the file fits YouTube's 2 MB limit.
+ */
+export async function renderCover(itemDir: string, cover: Cover): Promise<{ file: string; bytes: number; quality: number }> {
+  const paths = shortPaths(itemDir);
+  const result: GeneratorResult = readJson(paths.resultFile, GeneratorResultSchema);
+  if (!Number.isInteger(cover.frame) || cover.frame < 0 || cover.frame >= result.durationInFrames) {
+    throw new Error(`Cover frame ${cover.frame} is outside 0-${result.durationInFrames - 1}`);
+  }
+  await ensureBrowser();
+  const serveUrl = await getServeUrl();
+  const server = await startFileServer(REPO_ROOT, SERVED_FOLDERS);
+  try {
+    const inputProps = {
+      resultUrl: server.urlFor(paths.resultFile),
+      showSafeArea: false,
+      result: null,
+      headline: cover.headline,
+      headlineTop: cover.headlineTop,
+    };
+    const composition = await selectComposition({
+      serveUrl,
+      id: "ShortCover",
+      inputProps,
+      chromiumOptions: { gl: GL },
+      timeoutInMilliseconds: LOAD_TIMEOUT_MS,
+      logLevel: "warn",
+    });
+    fs.mkdirSync(paths.outputDir, { recursive: true });
+    const file = path.join(paths.outputDir, "cover.jpg");
+    for (const quality of [92, 85, 75, 65]) {
+      await renderStill({
+        serveUrl,
+        composition,
+        inputProps,
+        frame: cover.frame,
+        output: file,
+        imageFormat: "jpeg",
+        jpegQuality: quality,
+        scale: 1,
+        overwrite: true,
+        chromiumOptions: { gl: GL },
+        timeoutInMilliseconds: LOAD_TIMEOUT_MS,
+        logLevel: "warn",
+      });
+      const bytes = fs.statSync(file).size;
+      if (bytes <= COVER_MAX_BYTES) return { file, bytes, quality };
+    }
+    throw new Error(`The cover stays over ${COVER_MAX_BYTES} bytes even at quality 65`);
+  } finally {
+    await server.close();
+  }
+}
