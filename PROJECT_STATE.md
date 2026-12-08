@@ -3,9 +3,31 @@
 **Last updated:** 2026-12-08
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. Sorting Machine and
 Escape Rings (2D physics) built; see `docs/IMPLEMENTATION_PLAN.md` Step 3.
-**Next action:** the creator watches `shorts/S0003-escape-8/output/final-v001.mp4` and
-`shorts/S0002-sort-64/output/final-v002.mp4` on a phone, on loop, with sound, and reviews each
-`publishing.md`. Still open from before: whether S0001's payoff hit sounds flattened.
+**Next action:** the creator does the one-time YouTube setup (`docs/YOUTUBE_SETUP.md`), decides
+"made for kids" for the channel, and uploads S0003 (by hand now, or approves it for the uploader).
+Still open from before: whether S0001's payoff hit sounds flattened.
+
+## YouTube manager (2026-12-08)
+
+- Creator asked "can you upload videos? act as my youtube manager" and answered "yes" to: Claude
+  uploads as Private after the creator approves each render; only the creator makes videos public.
+  Recorded in the spec (§15.2, §26.4). Then asked for thumbnails, descriptions and titles too.
+- Built: `npm run youtube -- auth | channel | cover | check | upload | link | stats [--record]` and
+  `npm run approve`. Official YouTube Data and Analytics APIs, free, no new dependency: Google's
+  loopback sign-in with PKCE, resumable uploads that pick up after a dropped connection, custom
+  thumbnail, per-video numbers. Tokens in `.secrets/youtube/` (git-ignored).
+- Gates, tested: no upload without a creator approval of that exact render, a QA report for it that
+  did not fail, the same file size as at QA, `madeForKids` set by the creator, and no earlier upload.
+  Uploads are always Private.
+- TLS: this machine sets `NODE_TLS_REJECT_UNAUTHORIZED=0`; the YouTube tools switch certificate
+  checks back on. Checked: before, a bad certificate connected; after, it was refused
+  (`CERT_HAS_EXPIRED`) while Google's endpoints still connected.
+- Limits to know: an unaudited API project's uploads stay Private (Google; an audit form exists);
+  custom thumbnails need a phone-verified channel, and Shorts mostly show a frame picked in the app.
+- S0003: `upload.json` written (title, description, tags, category 28, cover at frame 270 with
+  "CAN IT ESCAPE?"); `output/cover.jpg` rendered (194 KB). `madeForKids` left unset for the creator.
+- The creator was given S0003's title and description to upload by hand right away; the no-AI line
+  was dropped from both drafts because Claude-written code generates the videos.
 
 ## Research and Escape Rings, S0003 (2026-12-08)
 
