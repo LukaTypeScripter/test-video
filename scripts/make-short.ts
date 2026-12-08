@@ -1,0 +1,91 @@
+// Create and generate a Short:
+//   npm run make-short -- --id S0001 --slug orbit-sync --title "Orbit sync" \
+//     --rings 8 --per-ring 12 --radius 2.2 --seconds 20 --seed 7 --note "How it differs from earlier Shorts"
+// Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
+//     --key D --scale minor-pentatonic --material wood --reverb 0.2
+// Regenerate an existing Short (reuses the result when nothing changed):
+//   npm run make-short -- shorts/S0001-orbit-sync [--force]
+import { REPO_ROOT } from "./lib/env.ts";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { SoundDesign } from "../src/domain/contracts/generator.ts";
+import { createShort, defaultSound, generateShort, shortPaths } from "./lib/shorts.ts";
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    id: { type: "string" },
+    slug: { type: "string" },
+    title: { type: "string" },
+    rings: { type: "string", default: "8" },
+    "per-ring": { type: "string", default: "12" },
+    radius: { type: "string", default: "2.2" },
+    seconds: { type: "string", default: "20" },
+    fps: { type: "string", default: "30" },
+    seed: { type: "string", default: "1" },
+    note: { type: "string", default: "" },
+    key: { type: "string" },
+    scale: { type: "string" },
+    material: { type: "string" },
+    reverb: { type: "string" },
+    force: { type: "boolean", default: false },
+  },
+});
+
+const toNumber = (name: string, value: string | undefined): number => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) throw new Error(`--${name} must be a number, got ${value}`);
+  return parsed;
+};
+
+const soundOptions = ["key", "scale", "material", "reverb"] as const;
+if (positionals[0] && soundOptions.some((name) => values[name] !== undefined)) {
+  throw new Error("--key, --scale, --material and --reverb apply to new Shorts; edit short.json to change one");
+}
+
+/** The default sound for the seed, with any sound options given on the command line. */
+function chosenSound(seed: number): SoundDesign {
+  const base = defaultSound(seed);
+  return SoundDesign.parse({
+    key: { tonic: values.key ?? base.key.tonic, scale: values.scale ?? base.key.scale },
+    material: values.material ?? base.material,
+    reverb: values.reverb === undefined ? base.reverb : toNumber("reverb", values.reverb),
+  });
+}
+
+const paths = positionals[0]
+  ? shortPaths(positionals[0])
+  : (() => {
+      if (!values.id || !values.slug || !values.title) {
+        throw new Error("New Shorts need --id, --slug and --title (or pass an existing Short folder)");
+      }
+      const seed = toNumber("seed", values.seed);
+      return createShort({
+        id: values.id,
+        slug: values.slug,
+        workingTitle: values.title,
+        generator: {
+          type: "orbit-grid",
+          rings: toNumber("rings", values.rings),
+          perRing: toNumber("per-ring", values["per-ring"]),
+          maxRadius: toNumber("radius", values.radius),
+        },
+        sound: chosenSound(seed),
+        seed,
+        seconds: toNumber("seconds", values.seconds),
+        fps: toNumber("fps", values.fps),
+        variationNote: values.note,
+      });
+    })();
+
+const started = Date.now();
+const { result, reused } = await generateShort(paths, { force: values.force });
+const where = path.relative(REPO_ROOT, paths.dir);
+console.log(
+  `${where}: ${reused ? "reused the existing result" : `generated in ${((Date.now() - started) / 1000).toFixed(1)} s`}\n` +
+    `  ${result.durationInFrames} frames at ${result.fps} fps, ${result.motion.objects} objects, ` +
+    `${result.eventCount} sound events, loop closure error ${result.loopClosureError.toExponential(2)}\n` +
+    `  sound: ${result.audio.integratedLufs?.toFixed(1) ?? "silent"} LUFS, true peak ` +
+    `${result.audio.truePeakDbtp?.toFixed(1) ?? "-"} dBTP, limiter cut up to ${result.audio.limiterReductionDb.toFixed(1)} dB` +
+    (result.warnings.length > 0 ? `\n  warnings: ${result.warnings.join("; ")}` : ""),
+);
