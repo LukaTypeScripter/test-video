@@ -19,8 +19,21 @@ export const OrbitGridParams = z
       "lines up once per loop: the payoff after a build-up.",
   });
 
+export const SortingMachineParams = z
+  .strictObject({
+    type: z.literal("sorting-machine"),
+    algorithm: z.enum(["bitonic"]).describe("The sorting network. Bitonic compares many pairs at once, stage by stage."),
+    count: z.literal([16, 32, 64, 128]).describe("How many chips; a power of two, as the bitonic network needs."),
+  })
+  .meta({
+    id: "SortingMachineParams",
+    description:
+      "Shuffled chips that sort themselves through a sorting network, stage after faster stage, " +
+      "until a scanline sweeps the sorted stack and the chips scatter back to the opening shuffle.",
+  });
+
 export const GeneratorSpec = z
-  .discriminatedUnion("type", [OrbitGridParams])
+  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
 export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;

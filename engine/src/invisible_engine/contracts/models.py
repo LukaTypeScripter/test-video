@@ -141,10 +141,23 @@ class OrbitGridParams(BaseModel):
     max_radius: Annotated[float, Field(alias="maxRadius", gt=0.0, le=10.0)]
 
 
-class GeneratorSpec(RootModel[OrbitGridParams]):
-    root: OrbitGridParams
+class SortingMachineParams(BaseModel):
     """
-    Which generator to run, with its parameters.
+    Shuffled chips that sort themselves through a sorting network, stage after faster stage, until a scanline sweeps the sorted stack and the chips scatter back to the opening shuffle.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Literal["sorting-machine"]
+    algorithm: Literal["bitonic"]
+    """
+    The sorting network. Bitonic compares many pairs at once, stage by stage.
+    """
+    count: Literal[16, 32, 64, 128]
+    """
+    How many chips; a power of two, as the bitonic network needs.
     """
 
 
@@ -275,7 +288,10 @@ class GeneratorJob(BaseModel):
     """
     Identifier made of letters, digits, dot, dash and underscore.
     """
-    generator: GeneratorSpec
+    generator: OrbitGridParams | SortingMachineParams
+    """
+    Which generator to run, with its parameters.
+    """
     seed: Annotated[int, Field(ge=0, le=4294967295)]
     fps: Annotated[int, Field(ge=1, le=120)]
     duration_in_frames: Annotated[int, Field(alias="durationInFrames", ge=1, le=216000)]
@@ -310,7 +326,10 @@ class GeneratorResult(BaseModel):
     """
     engine_version: Annotated[str, Field(alias="engineVersion", min_length=1)]
     config_hash: Annotated[str, Field(alias="configHash", pattern="^[0-9a-f]{64}$")]
-    generator: GeneratorSpec
+    generator: OrbitGridParams | SortingMachineParams
+    """
+    Which generator to run, with its parameters.
+    """
     fps: Annotated[int, Field(ge=1, le=120)]
     duration_in_frames: Annotated[int, Field(alias="durationInFrames", ge=1)]
     width: Annotated[int, Field(ge=16, le=8192)]

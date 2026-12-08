@@ -11,7 +11,6 @@ from invisible_engine.contracts.models import (
     FileMetadata,
     GeneratorJob,
     GeneratorResult,
-    GeneratorSpec,
     MediaExpectations,
     MediaQaJob,
     MediaQaResult,
@@ -19,6 +18,7 @@ from invisible_engine.contracts.models import (
     MotionManifest,
     OrbitGridParams,
     QaCheck,
+    SortingMachineParams,
     SoundEvent,
 )
 
@@ -29,7 +29,6 @@ __all__ = [
     "FileMetadata",
     "GeneratorJob",
     "GeneratorResult",
-    "GeneratorSpec",
     "MediaExpectations",
     "MediaQaJob",
     "MediaQaResult",
@@ -37,5 +36,6 @@ __all__ = [
     "MotionManifest",
     "OrbitGridParams",
     "QaCheck",
+    "SortingMachineParams",
     "SoundEvent",
 ]

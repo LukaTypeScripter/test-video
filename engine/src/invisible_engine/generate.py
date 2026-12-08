@@ -19,9 +19,10 @@ from invisible_engine.contracts import (
     GeneratorResult,
     MotionManifest,
     OrbitGridParams,
+    SortingMachineParams,
     SoundEvent,
 )
-from invisible_engine.generators import orbit_grid
+from invisible_engine.generators import orbit_grid, sorting_machine
 from invisible_engine.generators.base import GeneratorOutput, Timing
 from invisible_engine.io.hashing import config_hash
 from invisible_engine.io.jsonio import write_model
@@ -36,9 +37,11 @@ RESULT_FILE = "result.json"
 
 
 def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
-    spec = job.generator.root  # GeneratorSpec is the discriminated union of generator parameters
+    spec = job.generator  # the union of every generator's parameters, told apart by `type`
     if isinstance(spec, OrbitGridParams):
         return orbit_grid.generate(spec.rings, spec.per_ring, spec.max_radius, timing)
+    if isinstance(spec, SortingMachineParams):
+        return sorting_machine.generate(spec.algorithm, spec.count, timing)
     raise ValueError(f"No generator for {type(spec).__name__}")
 
 

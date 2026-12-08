@@ -148,6 +148,7 @@ const Glow: React.FC<{ scene: Motion }> = ({ scene }) => {
 export const OrbitGridScene: React.FC<GeneratorSceneProps> = ({ result, motion, scene }) => {
   const { width, height } = useVideoConfig();
   const params = result.generator;
+  if (params.type !== "orbit-grid") throw new Error(`OrbitGridScene cannot draw a ${params.type} result`);
   const distance = cameraDistance(params.maxRadius, width, height);
   return (
     <>

@@ -73,3 +73,15 @@ def test_cli_generate_and_bad_config(tmp_path: Path, capsys: Any) -> None:
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps(load_fixture("generator-job.invalid-range.json")), encoding="utf-8")
     assert main(["generate", "--config", str(bad)]) == 2
+
+
+def test_generates_a_sorting_machine(tmp_path: Path) -> None:
+    spec = {"type": "sorting-machine", "algorithm": "bitonic", "count": 16}
+    result = generate(tmp_path, generator=spec, durationInFrames=300)
+    assert result.generator.model_dump(by_alias=True) == spec
+    assert result.motion.objects == 16 and result.motion.frames == 300
+    names = ["x", "y", "z", "length", "pop", "glow"]
+    assert result.motion.channels == [Channel(n) for n in names]
+    assert (tmp_path / "motion.bin").stat().st_size == 300 * 16 * len(names) * 4
+    assert result.audio.integrated_lufs == pytest.approx(-14.0, abs=0.2)
+    assert result.loop_closure_error < 1e-9

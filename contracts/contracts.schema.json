@@ -381,6 +381,9 @@
       "oneOf": [
         {
           "$ref": "#/$defs/OrbitGridParams"
+        },
+        {
+          "$ref": "#/$defs/SortingMachineParams"
         }
       ],
       "description": "Which generator to run, with its parameters."
@@ -753,6 +756,39 @@
         "warn",
         "fail"
       ]
+    },
+    "SortingMachineParams": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "sorting-machine"
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": [
+            "bitonic"
+          ],
+          "description": "The sorting network. Bitonic compares many pairs at once, stage by stage."
+        },
+        "count": {
+          "type": "number",
+          "enum": [
+            16,
+            32,
+            64,
+            128
+          ],
+          "description": "How many chips; a power of two, as the bitonic network needs."
+        }
+      },
+      "required": [
+        "type",
+        "algorithm",
+        "count"
+      ],
+      "additionalProperties": false,
+      "description": "Shuffled chips that sort themselves through a sorting network, stage after faster stage, until a scanline sweeps the sorted stack and the chips scatter back to the opening shuffle."
     },
     "SoundDesign": {
       "type": "object",
