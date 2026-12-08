@@ -1,8 +1,80 @@
 # Project State
 
-**Last updated:** 2026-12-07
-**Current step:** 2 — Foundation, in progress on branch `step-2-foundation`.
-**Next action:** finish the smoke render and its QA, run the benchmarks (2.18), then the Step 2 gate review.
+**Last updated:** 2026-12-08
+**Current step:** 2 — Foundation, in progress on branch `step-2-foundation`, plus the creator-approved
+sound and payoff upgrade (committed as `04878f2`, see below).
+**Next action:** the creator listens to `shorts/S0001-orbit-sync/previews/compare-before.mp4` and
+`compare-after.mp4` and says whether the payoff hit sounds flattened (see "Limiter finding"). Then the
+Step 2 gate: confirm or swap the Step 3 generator concepts (see "Open decisions").
+
+## Done after the restart (2026-12-08)
+
+- Render job-record fix verified and committed as `68270e4`: tsc clean, Vitest 24 passed (2 new
+  job-record tests), contracts in sync (`.cache/ts-check.log`). Cause, measured: one write-and-rename of
+  the job record took about 2.4 s on drive E (12 runs, median 2448 ms, max 2724 ms), and the render saved
+  it synchronously on progress ticks, blocking the Node event loop that also serves the render's media;
+  Remotion's audio download hit its 20 s no-data timeout twice. Fix: `JobRecord` writes in the background,
+  one write at a time, newest state last, `flush()` before relying on the file; progress saved every 2 s.
+  Not yet confirmed on a full render; the next render will show whether the audio download still retries.
+- `scripts/make-short.ts` and `scripts/qa.ts` committed as `0a14ea9`.
+- The stray `R20261208-054902-gp9v.json.133816.tmp` was already gone; nothing to delete.
+- After the restart: 258 processes, 112 GB of 127 GB RAM free. Doctor fails only on free space on C,
+  which swung between 14.5 and 23.5 GB within minutes (5.8 GB freed in 20 s) while no project job ran;
+  the project writes nothing large to C, and the cause is outside it.
+
+## Open work (uncommitted, 2026-12-08)
+
+- `scripts/studio.ts` is type-checked but has never been run; commit it once it has been exercised.
+- `shorts/*/short.json` and `shorts/*/qa/*.qa.{json,md}` are not ignored and not committed. Decide
+  whether Short records and QA reports belong in git (they are small and serve as evidence).
+- **Limiter finding:** in S0001's new mix the limiter acts only on the payoff hit (frame 480, where 12
+  ring strikes, the chord and the thump land together): 7.2 dB there; 98.2 % of the loop is cut by less
+  than 0.5 dB; the median tick is not cut. Possible change, if the hit sounds flattened: lower the 12
+  coincident strikes at the sync so the chord carries the hit.
+
+## "After" run results (2026-12-08, `.cache/after-run.log`)
+
+- make-short: -14.0 LUFS, true peak -1.6 dBTP, limiter cut up to 7.2 dB (warning recorded).
+- Render: completed in 3114.9 s (52 min; the baseline took 83 min), 540x960, 600 frames, concurrency 12.
+- QA: 21 of 21 checks passed (`shorts/S0001-orbit-sync/qa/preview.qa.md`).
+- FFmpeg EBU R128: `compare-before.mp4` -25.1 LUFS integrated, true peak -1.0 dBFS, LRA 1.6 LU;
+  `compare-after.mp4` -14.0 LUFS, true peak -1.6 dBFS, LRA 1.5 LU.
+
+## Machine state found on 2026-12-08 (before the restart)
+
+- 1,015 processes were running: 230 bash, 148 tail, 142 conhost, 61 node, 43 grep, 22 hung taskkill.
+  Most were leftover watchers and jobs from Claude Code sessions, including other projects' sessions
+  (oddiex: a `bo:dev` dev server whose Node process held about 11 GB, Jest runs, many
+  `watch-agents.sh` and `tail -F` watchers). Four Node processes held about 34 GB private memory.
+- Nine of this project's orphaned log watchers were killed; nothing of other sessions was touched.
+- Process listing through WMI (`Get-CimInstance`) and `Get-Process` with paths did not answer within
+  5-11 min; `[System.Diagnostics.Process]::GetProcesses()` and Git Bash's `/proc` did.
+- Git Bash process chains break (a parent shell exits after starting a child), so "parent is gone"
+  does not mean a process is abandoned; a kill script built on that rule was stopped before it killed.
+
+## Sound and payoff upgrade (2026-12-08, committed `04878f2`)
+
+Approved by the creator ("yea") after the proposal in the conversation. In the working tree:
+- Engine: BS.1770 loudness and true peak (`audio/loudness.py`), look-ahead limiter and mastering to
+  -14 LUFS / -1.5 dBTP (`audio/master.py`), synthesized room (`audio/reverb.py`), modal struck voices in
+  glass, wood and metal, a riser and a low thump (`audio/voices.py`), a key per Short
+  (`audio/scale.py`), sample-accurate event times. Engine version 0.2.0.
+- Orbit grid: the sync moves to 80 % of the loop, with a build (glow, louder strikes, riser, camera
+  push), the hit (chord, flash, shockwave) and a release. New `scene.bin` track (zoom, flash, wave).
+- Contracts: `AudioSettings` carries the loudness target, true-peak ceiling and `SoundDesign`;
+  `AudioInfo` reports measured loudness, true peak and limiter depth; `GeneratorResult.scene`.
+- `make-short` takes `--key --scale --material --reverb`; the default key comes from the seed.
+- Not done, by judgment: events are not snapped to a beat grid. Each ring is already an exact even
+  pulse and the rings form a polyrhythm that realigns once per loop; snapping would make the pulses
+  uneven by up to 100 ms.
+- Checks: tsc clean, Vitest 22 passed, contracts in sync (`.cache/ts-check.log`); ruff format and
+  check clean, mypy clean, pytest 61 passed (`.cache/py-check.log`, 2026-12-08 02:49). The first pytest
+  run had one failure, a test that expected the wrong value; it was corrected. Doctor fails only on
+  drive C free space (17.9 GB, minimum 20).
+- `make-short.ts` (with the new options), `qa.ts` and `studio.ts` are not committed yet; the "after" run
+  exercised make-short and QA successfully.
+- Baseline for comparison: `shorts/S0001-orbit-sync/previews/compare-before.mp4` (old engine, 540x960,
+  600 frames; the render took 83 min on the degraded machine).
 
 ## Where things are
 
@@ -76,12 +148,19 @@ Paid tools: none. Cost so far: $0.
 - During the second smoke run, full QA took 15 min (19 s in the first run) while Windows process queries
   (`tasklist`, `Get-Process`) also hung; C: free space dipped from 18.7 to 15.6 GB and recovered to
   17.7 GB within minutes. No large new files were found on C; the cause was not identified.
+- 2026-12-08: the S0001 preview (540x960, 600 frames) took 83 min, about 8.3 s per frame. The first
+  attempt failed because 12 parallel reads of the 2.3 MB motion file exceeded Remotion's 28 s load
+  timeout (fixed in 6b9ad65). Drive C fell from 19.6 to 17.9 GB free during the render; this project's
+  temp, caches and outputs are on E, and the cause was not found. Later the system ran critically low
+  on memory (127 GB installed): Claude Code stopped a pytest run and a file search, and a process
+  listing did not answer within 5 minutes, so the memory user was not identified.
 - Earlier stopped `uv sync` runs left orphaned `uv.exe` processes holding locks. They exited on their own;
   `Get-Process` filtered to this project's paths later found none.
 
 ## Known issues (found by QA, not yet fixed)
 
-1. **Loudness is about 6 LU under target.** The smoke Short measured −20.2 LUFS integrated against the
+1. **Loudness is about 6 LU under target** (fix written in the sound upgrade above; not yet verified on a
+   render). The smoke Short measured −20.2 LUFS integrated against the
    −14 LUFS target, with true peak at −1.0 dBFS. The mixer normalizes peak only, and short percussive
    ticks have a high peak-to-average ratio. YouTube turns loud uploads down but does not turn quiet ones
    up, so this Short would play quieter than its neighbours. Fix in Step 3 sound design: measure
@@ -132,3 +211,5 @@ Rough reading from the normal-period runs only: at about 130–190 ms per frame,
 | 2.6–2.11 | Python: ruff check and format clean, mypy strict clean (29 files), pytest 35 passed. Found and fixed a real bug: the mixer added stereo signals along the wrong axis | `.cache/py-check.log` |
 | 2.6–2.11 | TypeScript: `tsc --noEmit` clean, Vitest 16 passed, `contracts:check` in sync, `doctor` all ok except free space on C | `.cache/ts-check.log` |
 | 2.x | Commits on `step-2-foundation`: 49452ae build setup, f1df9f7 contracts, abbae5c generator and audio, a8caadf media QA and CLI, c024a5a contracts line-ending fix | `git log` |
+| 2.x | Later commits: d94183d end-to-end render and QA, 89173e8 faster engine start, 0eae992 bench, 6b9ad65 file server fix, ad7d980 render command, 04878f2 sound and payoff upgrade, 68270e4 job-record fix, 0a14ea9 make-short and qa commands | `git log` |
+| 2.x | Job-record fix: tsc clean, Vitest 24 passed, contracts in sync (2026-12-08, after the restart) | `.cache/ts-check.log` |
