@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
-import { ensureBrowser, makeCancelSignal, renderMedia, selectComposition } from "@remotion/renderer";
+import { ensureBrowser, makeCancelSignal, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import type { GeneratorResult } from "../../src/domain/contracts/generator.ts";
 import { GeneratorResult as GeneratorResultSchema } from "../../src/domain/contracts/generator.ts";
 import { CACHE_DIR, REPO_ROOT } from "./env.ts";
@@ -60,9 +60,9 @@ function defaultOutputPath(paths: ShortPaths, preset: RenderPreset): string {
 
 let cachedServeUrl: string | null = null;
 
-async function getServeUrl(job: JobRecord): Promise<string> {
+async function getServeUrl(onBundling?: () => void): Promise<string> {
   if (cachedServeUrl) return cachedServeUrl;
-  job.update({ stage: "bundling" });
+  onBundling?.();
   cachedServeUrl = await bundle({
     entryPoint: ENTRY_POINT,
     enableCaching: true,
@@ -137,7 +137,7 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
     record.update({ status: "preparing", stage: "browser", startedAt: new Date().toISOString() });
     await ensureBrowser();
     lap("browser");
-    const serveUrl = await getServeUrl(record);
+    const serveUrl = await getServeUrl(() => record.update({ stage: "bundling" }));
     lap("bundle");
     const inputProps = { resultUrl: server.urlFor(paths.resultFile), showSafeArea: false, result: null };
     record.log(`resultUrl ${inputProps.resultUrl}`);
@@ -243,5 +243,61 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
     process.off("SIGINT", onSigint);
     await server.close();
     await record.flush(); // the record is written in the background; it must be on disk on return
+  }
+}
+
+export interface StillOptions {
+  /** 1 renders at the Short's full size. */
+  scale?: number;
+  /** Draws the approximate Shorts interface on top, to check what it covers. */
+  safeArea?: boolean;
+}
+
+/** Renders single frames of a Short as PNG files in previews/stills/, for checking the look and for thumbnails. */
+export async function renderStills(itemDir: string, frames: number[], options: StillOptions = {}): Promise<string[]> {
+  const paths = shortPaths(itemDir);
+  const result: GeneratorResult = readJson(paths.resultFile, GeneratorResultSchema);
+  for (const frame of frames) {
+    if (!Number.isInteger(frame) || frame < 0 || frame >= result.durationInFrames) {
+      throw new Error(`Frame ${frame} is outside 0-${result.durationInFrames - 1}`);
+    }
+  }
+  await ensureBrowser();
+  const serveUrl = await getServeUrl();
+  const server = await startFileServer(REPO_ROOT, SERVED_FOLDERS);
+  try {
+    const inputProps = { resultUrl: server.urlFor(paths.resultFile), showSafeArea: options.safeArea ?? false, result: null };
+    const composition = await selectComposition({
+      serveUrl,
+      id: COMPOSITION_ID,
+      inputProps,
+      chromiumOptions: { gl: GL },
+      timeoutInMilliseconds: LOAD_TIMEOUT_MS,
+      logLevel: "warn",
+    });
+    const dir = path.join(paths.previewsDir, "stills");
+    fs.mkdirSync(dir, { recursive: true });
+    const written: string[] = [];
+    for (const frame of frames) {
+      const name = `frame-${String(frame).padStart(5, "0")}${options.safeArea ? "-safe" : ""}.png`;
+      const output = path.join(dir, name);
+      await renderStill({
+        serveUrl,
+        composition,
+        inputProps,
+        frame,
+        output,
+        imageFormat: "png",
+        scale: options.scale ?? 0.5,
+        overwrite: true,
+        chromiumOptions: { gl: GL },
+        timeoutInMilliseconds: LOAD_TIMEOUT_MS,
+        logLevel: "warn",
+      });
+      written.push(output);
+    }
+    return written;
+  } finally {
+    await server.close();
   }
 }

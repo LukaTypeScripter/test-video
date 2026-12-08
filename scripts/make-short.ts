@@ -1,6 +1,7 @@
 // Create and generate a Short:
 //   npm run make-short -- --id S0001 --slug orbit-sync --title "Orbit sync" \
 //     --rings 8 --per-ring 12 --radius 2.2 --seconds 20 --seed 7 --note "How it differs from earlier Shorts"
+//   npm run make-short -- --generator sorting-machine --count 64 --id S0002 --slug sort-64 --title "64 chips sort themselves"
 // Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
 //     --key D --scale minor-pentatonic --material wood --reverb 0.2
 // Regenerate an existing Short (reuses the result when nothing changed):
@@ -8,7 +9,7 @@
 import { REPO_ROOT } from "./lib/env.ts";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { SoundDesign } from "../src/domain/contracts/generator.ts";
+import { type GeneratorSpec, GeneratorSpec as GeneratorSpecSchema, SoundDesign } from "../src/domain/contracts/generator.ts";
 import { createShort, defaultSound, generateShort, shortPaths } from "./lib/shorts.ts";
 
 const { values, positionals } = parseArgs({
@@ -17,6 +18,9 @@ const { values, positionals } = parseArgs({
     id: { type: "string" },
     slug: { type: "string" },
     title: { type: "string" },
+    generator: { type: "string", default: "orbit-grid" },
+    count: { type: "string", default: "64" },
+    algorithm: { type: "string", default: "bitonic" },
     rings: { type: "string", default: "8" },
     "per-ring": { type: "string", default: "12" },
     radius: { type: "string", default: "2.2" },
@@ -53,6 +57,19 @@ function chosenSound(seed: number): SoundDesign {
   });
 }
 
+/** The generator's parameters from the command line; the contract rejects anything out of range. */
+function chosenGenerator(): GeneratorSpec {
+  if (values.generator === "sorting-machine") {
+    return GeneratorSpecSchema.parse({ type: "sorting-machine", algorithm: values.algorithm, count: toNumber("count", values.count) });
+  }
+  return GeneratorSpecSchema.parse({
+    type: values.generator,
+    rings: toNumber("rings", values.rings),
+    perRing: toNumber("per-ring", values["per-ring"]),
+    maxRadius: toNumber("radius", values.radius),
+  });
+}
+
 const paths = positionals[0]
   ? shortPaths(positionals[0])
   : (() => {
@@ -64,12 +81,7 @@ const paths = positionals[0]
         id: values.id,
         slug: values.slug,
         workingTitle: values.title,
-        generator: {
-          type: "orbit-grid",
-          rings: toNumber("rings", values.rings),
-          perRing: toNumber("per-ring", values["per-ring"]),
-          maxRadius: toNumber("radius", values.radius),
-        },
+        generator: chosenGenerator(),
         sound: chosenSound(seed),
         seed,
         seconds: toNumber("seconds", values.seconds),
