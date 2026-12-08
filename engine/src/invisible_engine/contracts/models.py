@@ -20,15 +20,21 @@ class AudioInfo(BaseModel):
     channels: Annotated[int, Field(ge=1, le=2)]
     samples: Annotated[int, Field(ge=1)]
     peak_dbfs: Annotated[float, Field(alias="peakDbfs", ge=-120.0, le=0.0)]
-
-
-class AudioSettings(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        populate_by_name=True,
-    )
-    sample_rate: Annotated[int, Field(alias="sampleRate", ge=8000, le=192000)]
-    peak_dbfs: Annotated[float, Field(alias="peakDbfs", ge=-24.0, le=0.0)]
+    """
+    Highest sample.
+    """
+    integrated_lufs: Annotated[float | None, Field(alias="integratedLufs")]
+    """
+    Measured loudness; null for silence.
+    """
+    true_peak_dbtp: Annotated[float | None, Field(alias="truePeakDbtp")]
+    """
+    Measured peak between samples; null for silence.
+    """
+    limiter_reduction_db: Annotated[float, Field(alias="limiterReductionDb", ge=0.0)]
+    """
+    The deepest the limiter cut to hold the ceiling.
+    """
 
 
 class FileMetadata(BaseModel):
@@ -107,9 +113,22 @@ class MotionManifest(BaseModel):
     channels: Annotated[list[Channel], Field(min_length=1)]
 
 
+class MusicalKey(BaseModel):
+    """
+    The key every pitched sound of a Short is in.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    tonic: Literal["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+    scale: Literal["major-pentatonic", "minor-pentatonic"]
+
+
 class OrbitGridParams(BaseModel):
     """
-    Foundation smoke generator. Rings of objects whose turns per loop form a harmonic series, so every ring's lead object lines up again at the loop point.
+    Rings of objects whose turns per loop form a harmonic series, so every ring's lead object lines up once per loop: the payoff after a build-up.
     """
 
     model_config = ConfigDict(
@@ -171,19 +190,58 @@ class QaCheck(BaseModel):
     details: dict[str, float | str | bool]
 
 
+class SoundDesign(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    key: MusicalKey
+    material: Literal["glass", "wood", "metal"]
+    """
+    What the struck objects sound like they are made of.
+    """
+    reverb: Annotated[float, Field(ge=0.0, le=1.0)]
+    """
+    Level of the synthesized room; 0 is dry.
+    """
+
+
 class SoundEvent(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         populate_by_name=True,
     )
-    frame: Annotated[int, Field(ge=0)]
-    kind: Literal["click", "tick", "chime"]
+    frame: Annotated[float, Field(ge=0.0)]
+    """
+    When it happens; fractional frames place sounds to the sample.
+    """
+    kind: Literal["click", "tick", "chime", "swell"]
+    """
+    What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact.
+    """
     value: Annotated[float, Field(ge=0.0, le=1.0)]
     """
     Maps to pitch.
     """
     gain: Annotated[float, Field(ge=0.0, le=1.0)]
     pan: Annotated[float, Field(ge=-1.0, le=1.0)]
+
+
+class AudioSettings(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    sample_rate: Annotated[int, Field(alias="sampleRate", ge=8000, le=192000)]
+    loudness_lufs: Annotated[float, Field(alias="loudnessLufs", ge=-30.0, le=-6.0)]
+    """
+    Integrated loudness target, ITU-R BS.1770.
+    """
+    true_peak_dbtp: Annotated[float, Field(alias="truePeakDbtp", ge=-12.0, le=0.0)]
+    """
+    Ceiling for peaks, including peaks between samples.
+    """
+    design: SoundDesign
 
 
 class EventsFile(BaseModel):
@@ -259,6 +317,7 @@ class GeneratorResult(BaseModel):
     height: Annotated[int, Field(ge=16, le=8192)]
     loop: bool
     motion: MotionManifest
+    scene: MotionManifest
     events_file: Annotated[
         str, Field(alias="eventsFile", pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     ]

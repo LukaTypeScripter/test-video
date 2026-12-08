@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Dimension, Fps, PositiveInt, SchemaVersion } from "./contracts/common.ts";
-import { GeneratorSpec } from "./contracts/generator.ts";
+import { GeneratorSpec, SoundDesign } from "./contracts/generator.ts";
 
 export const ShortStatus = z.enum(["draft", "generated", "previewed", "rendered", "approved"]);
 
@@ -31,6 +31,8 @@ export const ShortFile = z.strictObject({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   workingTitle: z.string().min(1),
   generator: GeneratorSpec,
+  /** Key, material and room. Shorts made before sound design existed get defaults from their seed. */
+  sound: SoundDesign.optional(),
   seed: z.int().min(0).max(4294967295),
   fps: Fps,
   durationInFrames: PositiveInt,

@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from conftest import load_fixture
 
 from invisible_engine.audio.wav import read_float
 from invisible_engine.cli import main
 from invisible_engine.contracts import EventsFile, GeneratorJob, GeneratorResult
+from invisible_engine.contracts.models import Channel
 from invisible_engine.generate import run_generate
 from invisible_engine.io.jsonio import read_model
 
@@ -29,11 +31,15 @@ def test_writes_every_file_and_a_valid_result(tmp_path: Path) -> None:
     frames, objects = 60, 4 * 6
     assert result.motion.frames == frames and result.motion.objects == objects
     assert (tmp_path / "motion.bin").stat().st_size == frames * objects * 5 * 4
+    assert result.scene.channels == [Channel("zoom"), Channel("flash"), Channel("wave")]
+    assert (tmp_path / "scene.bin").stat().st_size == frames * 1 * 3 * 4
     events = read_model(tmp_path / "events.json", EventsFile)
     assert len(events.events) == result.event_count == 1 + 2 + 3 + 4 + 1
     rate, samples = read_float(tmp_path / "audio.wav")
     assert rate == 48000 and samples.shape == (2, 96000)
     assert result.audio.samples == 96000
+    assert result.audio.integrated_lufs == pytest.approx(-14.0, abs=0.2)
+    assert result.audio.true_peak_dbtp is not None and result.audio.true_peak_dbtp <= -1.5
     assert result.loop_closure_error < 1e-9
 
 
@@ -44,6 +50,7 @@ def test_result_uses_contract_field_names(tmp_path: Path) -> None:
         raw
     )
     assert raw["motion"]["byteOrder"] == "little"
+    assert {"integratedLufs", "truePeakDbtp", "limiterReductionDb"} <= set(raw["audio"])
     assert raw["generator"] == {"type": "orbit-grid", "rings": 4, "perRing": 6, "maxRadius": 2.2}
 
 

@@ -6,6 +6,8 @@ import { OrbitGridScene } from "./orbit-grid/OrbitGridScene.tsx";
 export interface GeneratorSceneProps {
   result: GeneratorResult;
   motion: Motion;
+  /** Whole-frame values such as camera zoom: one object per frame. */
+  scene: Motion;
 }
 
 type GeneratorType = GeneratorResult["generator"]["type"];

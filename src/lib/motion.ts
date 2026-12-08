@@ -13,7 +13,15 @@ export interface Motion {
   readonly data: Float32Array;
 }
 
-function createMotion(data: Float32Array, manifest: MotionManifest): Motion {
+/** One channel's value for one object at `frame`, clamped to the baked frames. */
+export function channelValue(motion: Motion, frame: number, channel: string, object = 0): number {
+  const index = motion.channelIndex[channel];
+  if (index === undefined) throw new Error(`motion has no channel "${channel}"`);
+  const f = Math.min(Math.max(Math.floor(frame), 0), motion.frames - 1);
+  return motion.data[motion.offset(f, object) + index] ?? 0;
+}
+
+export function createMotion(data: Float32Array, manifest: MotionManifest): Motion {
   const channels = manifest.channels.length;
   const channelIndex: Record<string, number> = {};
   manifest.channels.forEach((name, i) => {

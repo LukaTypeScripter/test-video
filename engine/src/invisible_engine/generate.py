@@ -1,4 +1,4 @@
-"""Runs one GeneratorJob: motion.bin, events.json, audio.wav, then result.json last."""
+"""Runs one GeneratorJob: motion.bin, scene.bin, events.json, audio.wav, then result.json last."""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ import numpy as np
 
 from invisible_engine import ENGINE_VERSION
 from invisible_engine.audio import mixer
+from invisible_engine.audio.scale import Key
 from invisible_engine.audio.wav import write_pcm16
 from invisible_engine.contracts import (
     AudioInfo,
+    AudioSettings,
     EventsFile,
     GeneratorJob,
     GeneratorResult,
@@ -26,7 +28,9 @@ from invisible_engine.io.jsonio import write_model
 from invisible_engine.io.motion import write_motion
 
 MOTION_FILE = "motion.bin"
+SCENE_FILE = "scene.bin"
 EVENTS_FILE = "events.json"
+HEAVY_LIMITING_DB = 6.0
 AUDIO_FILE = "audio.wav"
 RESULT_FILE = "result.json"
 
@@ -38,6 +42,33 @@ def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
     raise ValueError(f"No generator for {type(spec).__name__}")
 
 
+def _design(audio: AudioSettings) -> mixer.SoundDesign:
+    design = audio.design
+    return mixer.SoundDesign(
+        key=Key(tonic=design.key.tonic, scale=design.key.scale),
+        material=design.material,
+        reverb=design.reverb,
+        loudness_lufs=audio.loudness_lufs,
+        true_peak_dbtp=audio.true_peak_dbtp,
+    )
+
+
+def _rounded(value: float | None) -> float | None:
+    return None if value is None else round(value, 3)
+
+
+def _manifest(file: str, data: np.ndarray[Any, Any], channels: list[str]) -> MotionManifest:
+    frames, objects, _ = data.shape
+    return MotionManifest(
+        file=file,
+        dtype="float32",
+        byte_order="little",
+        frames=frames,
+        objects=objects,
+        channels=channels,
+    )
+
+
 def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult:
     out = Path(job.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -47,10 +78,13 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
         fps=job.fps, duration_frames=job.duration_in_frames, loop=job.loop, seed=job.seed
     )
     output = _run_generator(job, timing)
-    frames, objects, _channels = output.motion.shape
-    if frames != job.duration_in_frames:
-        raise RuntimeError(f"generator made {frames} frames, expected {job.duration_in_frames}")
+    for name, data in (("motion", output.motion), ("scene", output.scene)):
+        if data.shape[0] != job.duration_in_frames:
+            raise RuntimeError(
+                f"generator made {data.shape[0]} {name} frames, expected {job.duration_in_frames}"
+            )
     write_motion(out / MOTION_FILE, output.motion)
+    write_motion(out / SCENE_FILE, output.scene)
 
     events = EventsFile(
         schema_version=job.schema_version,
@@ -67,12 +101,18 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
         duration_frames=job.duration_in_frames,
         sample_rate=job.audio.sample_rate,
         loop=job.loop,
-        peak_dbfs=job.audio.peak_dbfs,
+        design=_design(job.audio),
         seed=job.seed,
     )
     write_pcm16(
         out / AUDIO_FILE, stem.samples, stem.sample_rate, np.random.default_rng(job.seed + 1)
     )
+    warnings = list(output.warnings)
+    if stem.max_reduction_db > HEAVY_LIMITING_DB:
+        warnings.append(
+            f"the limiter cut peaks by up to {stem.max_reduction_db:.1f} dB to reach "
+            f"{job.audio.loudness_lufs:g} LUFS; strikes may sound flattened"
+        )
 
     result = GeneratorResult(
         schema_version=job.schema_version,
@@ -85,14 +125,8 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
         width=job.width,
         height=job.height,
         loop=job.loop,
-        motion=MotionManifest(
-            file=MOTION_FILE,
-            dtype="float32",
-            byte_order="little",
-            frames=frames,
-            objects=objects,
-            channels=output.channels,
-        ),
+        motion=_manifest(MOTION_FILE, output.motion, output.channels),
+        scene=_manifest(SCENE_FILE, output.scene, output.scene_channels),
         events_file=EVENTS_FILE,
         event_count=len(output.events),
         audio=AudioInfo(
@@ -100,10 +134,13 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
             sample_rate=stem.sample_rate,
             channels=int(stem.samples.shape[0]),
             samples=int(stem.samples.shape[1]),
-            peak_dbfs=stem.peak_dbfs,
+            peak_dbfs=round(stem.peak_dbfs, 3),
+            integrated_lufs=_rounded(stem.integrated_lufs),
+            true_peak_dbtp=_rounded(stem.true_peak_dbtp),
+            limiter_reduction_db=round(stem.max_reduction_db, 3),
         ),
         loop_closure_error=output.loop_closure_error,
-        warnings=output.warnings,
+        warnings=warnings,
     )
     write_model(out / RESULT_FILE, result)
     return result

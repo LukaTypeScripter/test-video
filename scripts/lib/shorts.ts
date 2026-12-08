@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SCHEMA_VERSION } from "../../src/domain/contracts/common.ts";
-import { GeneratorJob, GeneratorResult, type GeneratorSpec } from "../../src/domain/contracts/generator.ts";
+import {
+  GeneratorJob,
+  GeneratorResult,
+  type GeneratorSpec,
+  NOTE_NAMES,
+  type SoundDesign,
+} from "../../src/domain/contracts/generator.ts";
 import { ShortFile, type ShortStatus } from "../../src/domain/short.ts";
 import { ENGINE_DIR, REPO_ROOT } from "./env.ts";
 import { readJson, writeJsonAtomic } from "./json-file.ts";
@@ -10,7 +16,23 @@ import { runEngine } from "./python.ts";
 export const SHORTS_DIR = path.join(REPO_ROOT, "shorts");
 export const SHORT_WIDTH = 1080;
 export const SHORT_HEIGHT = 1920;
-const AUDIO = { sampleRate: 48000, peakDbfs: -1 } as const;
+/**
+ * -14 LUFS is the level YouTube plays music at. The -1.5 dBTP ceiling leaves room for the AAC
+ * encoder, which can push peaks up by about half a decibel (QA warns above -0.5).
+ */
+const AUDIO = { sampleRate: 48000, loudnessLufs: -14, truePeakDbtp: -1.5 } as const;
+
+/**
+ * The sound a Short gets when none is chosen: glass in a major pentatonic key picked from the seed.
+ * Stepping by fifths makes neighbouring seeds land in distant keys, so a run of Shorts varies.
+ */
+export function defaultSound(seed: number): SoundDesign {
+  return {
+    key: { tonic: NOTE_NAMES[(seed * 7) % 12] ?? "C", scale: "major-pentatonic" },
+    material: "glass",
+    reverb: 0.3,
+  };
+}
 
 export interface ShortPaths {
   dir: string;
@@ -48,6 +70,8 @@ export interface NewShort {
   slug: string;
   workingTitle: string;
   generator: GeneratorSpec;
+  /** Defaults to defaultSound(seed). */
+  sound?: SoundDesign;
   seed: number;
   seconds: number;
   fps: number;
@@ -65,6 +89,7 @@ export function createShort(spec: NewShort, baseDir: string = SHORTS_DIR): Short
     slug: spec.slug,
     workingTitle: spec.workingTitle,
     generator: spec.generator,
+    sound: spec.sound ?? defaultSound(spec.seed),
     seed: spec.seed,
     fps: spec.fps,
     durationInFrames: Math.round(spec.seconds * spec.fps),
@@ -104,11 +129,11 @@ function sameJob(a: GeneratorJob, b: GeneratorJob): boolean {
 
 /** Checks that every file a result names exists with the declared size. */
 export function verifyResultFiles(paths: ShortPaths, result: GeneratorResult): void {
-  const motionFile = path.join(paths.generatedDir, result.motion.file);
-  const expectedBytes = result.motion.frames * result.motion.objects * result.motion.channels.length * 4;
-  const actual = fs.existsSync(motionFile) ? fs.statSync(motionFile).size : -1;
-  if (actual !== expectedBytes) {
-    throw new Error(`${motionFile} is ${actual} bytes, expected ${expectedBytes}`);
+  for (const manifest of [result.motion, result.scene]) {
+    const file = path.join(paths.generatedDir, manifest.file);
+    const expectedBytes = manifest.frames * manifest.objects * manifest.channels.length * 4;
+    const actual = fs.existsSync(file) ? fs.statSync(file).size : -1;
+    if (actual !== expectedBytes) throw new Error(`${file} is ${actual} bytes, expected ${expectedBytes}`);
   }
   for (const file of [result.eventsFile, result.audio.file]) {
     if (!fs.existsSync(path.join(paths.generatedDir, file))) throw new Error(`Missing generated file ${file}`);
@@ -133,7 +158,7 @@ export async function generateShort(paths: ShortPaths, options: { force?: boolea
     width: short.width,
     height: short.height,
     loop: true,
-    audio: AUDIO,
+    audio: { ...AUDIO, design: short.sound ?? defaultSound(short.seed) },
     outputDir: paths.generatedDir,
   });
 

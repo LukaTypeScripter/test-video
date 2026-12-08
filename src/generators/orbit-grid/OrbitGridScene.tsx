@@ -1,12 +1,15 @@
+import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import type React from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { colors } from "../../brand/tokens.ts";
 import type { GeneratorResult } from "../../domain/contracts/generator.ts";
-import type { Motion } from "../../lib/motion.ts";
+import { channelValue, type Motion } from "../../lib/motion.ts";
+import type { GeneratorSceneProps } from "../registry.ts";
 import { cameraDistance, FOV_DEGREES } from "./layout.ts";
+import { guideOpacity, shockwave } from "./payoff.ts";
 
 type OrbitGridParams = Extract<GeneratorResult["generator"], { type: "orbit-grid" }>;
 
@@ -16,7 +19,20 @@ function orbSize(params: OrbitGridParams): number {
   return Math.min(Math.max(0.3 * Math.min(ringGap, innerSpacing * 1.6), 0.008), 0.12);
 }
 
-const RingGuides: React.FC<{ params: OrbitGridParams }> = ({ params }) => {
+/** Moves the camera in and out with the scene's zoom channel. */
+const CameraRig: React.FC<{ distance: number; scene: Motion }> = ({ distance, scene }) => {
+  const frame = useCurrentFrame();
+  const camera = useThree((state) => state.camera);
+  // Runs before @remotion/three renders the frame, like the orbs below.
+  useLayoutEffect(() => {
+    camera.position.set(0, 0, distance / channelValue(scene, frame, "zoom"));
+  }, [camera, distance, scene, frame]);
+  return null;
+};
+
+const RingGuides: React.FC<{ params: OrbitGridParams; scene: Motion }> = ({ params, scene }) => {
+  const frame = useCurrentFrame();
+  const materialRef = useRef<THREE.LineBasicMaterial>(null);
   const geometry = useMemo(() => {
     const segments = 160;
     const points: number[] = [];
@@ -33,10 +49,35 @@ const RingGuides: React.FC<{ params: OrbitGridParams }> = ({ params }) => {
     return result;
   }, [params]);
 
+  useLayoutEffect(() => {
+    if (materialRef.current) materialRef.current.opacity = guideOpacity(channelValue(scene, frame, "flash"));
+  }, [scene, frame]);
+
   return (
     <lineSegments geometry={geometry}>
-      <lineBasicMaterial color={colors.border} transparent opacity={0.55} />
+      <lineBasicMaterial ref={materialRef} color={colors.border} transparent opacity={guideOpacity(0)} />
     </lineSegments>
+  );
+};
+
+/** A ring of light that races out from the centre on the sync. */
+const Shockwave: React.FC<{ params: OrbitGridParams; scene: Motion }> = ({ params, scene }) => {
+  const frame = useCurrentFrame();
+  const meshRef = useRef<THREE.Mesh>(null);
+  const materialRef = useRef<THREE.MeshBasicMaterial>(null);
+  useLayoutEffect(() => {
+    const wave = shockwave(channelValue(scene, frame, "wave"), params.maxRadius);
+    if (meshRef.current) {
+      meshRef.current.visible = wave.opacity > 0;
+      meshRef.current.scale.setScalar(Math.max(wave.radius, 1e-3));
+    }
+    if (materialRef.current) materialRef.current.opacity = wave.opacity;
+  }, [scene, frame, params.maxRadius]);
+  return (
+    <mesh ref={meshRef} visible={false}>
+      <ringGeometry args={[0.975, 1, 192]} />
+      <meshBasicMaterial ref={materialRef} color={colors.cyan} transparent opacity={0} toneMapped={false} />
+    </mesh>
   );
 };
 
@@ -87,19 +128,41 @@ const Orbs: React.FC<{ params: OrbitGridParams; motion: Motion }> = ({ params, m
   );
 };
 
-export const OrbitGridScene: React.FC<{ result: GeneratorResult; motion: Motion }> = ({ result, motion }) => {
+/** A soft burst of light over the scene, at its brightest on the sync. */
+const Glow: React.FC<{ scene: Motion }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const flash = channelValue(scene, frame, "flash");
+  if (flash <= 0.001) return null;
+  return (
+    <AbsoluteFill
+      style={{
+        background: `radial-gradient(circle at 50% 50%, ${colors.cyan} 0%, transparent 55%)`,
+        opacity: 0.22 * flash,
+        mixBlendMode: "screen",
+        pointerEvents: "none",
+      }}
+    />
+  );
+};
+
+export const OrbitGridScene: React.FC<GeneratorSceneProps> = ({ result, motion, scene }) => {
   const { width, height } = useVideoConfig();
   const params = result.generator;
   const distance = cameraDistance(params.maxRadius, width, height);
   return (
-    <ThreeCanvas
-      width={width}
-      height={height}
-      camera={{ position: [0, 0, distance], fov: FOV_DEGREES, near: distance * 0.05, far: distance * 4 }}
-    >
-      <color attach="background" args={[colors.midnight]} />
-      <RingGuides params={params} />
-      <Orbs params={params} motion={motion} />
-    </ThreeCanvas>
+    <>
+      <ThreeCanvas
+        width={width}
+        height={height}
+        camera={{ position: [0, 0, distance], fov: FOV_DEGREES, near: distance * 0.05, far: distance * 4 }}
+      >
+        <color attach="background" args={[colors.midnight]} />
+        <CameraRig distance={distance} scene={scene} />
+        <RingGuides params={params} scene={scene} />
+        <Shockwave params={params} scene={scene} />
+        <Orbs params={params} motion={motion} />
+      </ThreeCanvas>
+      <Glow scene={scene} />
+    </>
   );
 };

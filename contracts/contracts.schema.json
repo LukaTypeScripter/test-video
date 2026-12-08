@@ -47,7 +47,27 @@
         "peakDbfs": {
           "type": "number",
           "minimum": -120,
-          "maximum": 0
+          "maximum": 0,
+          "description": "Highest sample."
+        },
+        "integratedLufs": {
+          "description": "Measured loudness; null for silence.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "truePeakDbtp": {
+          "description": "Measured peak between samples; null for silence.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "limiterReductionDb": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The deepest the limiter cut to hold the ceiling."
         }
       },
       "required": [
@@ -55,7 +75,10 @@
         "sampleRate",
         "channels",
         "samples",
-        "peakDbfs"
+        "peakDbfs",
+        "integratedLufs",
+        "truePeakDbtp",
+        "limiterReductionDb"
       ],
       "additionalProperties": false
     },
@@ -67,15 +90,27 @@
           "minimum": 8000,
           "maximum": 192000
         },
-        "peakDbfs": {
+        "loudnessLufs": {
           "type": "number",
-          "minimum": -24,
-          "maximum": 0
+          "minimum": -30,
+          "maximum": -6,
+          "description": "Integrated loudness target, ITU-R BS.1770."
+        },
+        "truePeakDbtp": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 0,
+          "description": "Ceiling for peaks, including peaks between samples."
+        },
+        "design": {
+          "$ref": "#/$defs/SoundDesign"
         }
       },
       "required": [
         "sampleRate",
-        "peakDbfs"
+        "loudnessLufs",
+        "truePeakDbtp",
+        "design"
       ],
       "additionalProperties": false
     },
@@ -294,6 +329,9 @@
         "motion": {
           "$ref": "#/$defs/MotionManifest"
         },
+        "scene": {
+          "$ref": "#/$defs/MotionManifest"
+        },
         "eventsFile": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
@@ -329,6 +367,7 @@
         "height",
         "loop",
         "motion",
+        "scene",
         "eventsFile",
         "eventCount",
         "audio",
@@ -590,6 +629,41 @@
       "additionalProperties": false,
       "description": "Baked per-frame data, laid out as [frames][objects][channels]."
     },
+    "MusicalKey": {
+      "type": "object",
+      "properties": {
+        "tonic": {
+          "type": "string",
+          "enum": [
+            "C",
+            "C#",
+            "D",
+            "Eb",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "Ab",
+            "A",
+            "Bb",
+            "B"
+          ]
+        },
+        "scale": {
+          "type": "string",
+          "enum": [
+            "major-pentatonic",
+            "minor-pentatonic"
+          ]
+        }
+      },
+      "required": [
+        "tonic",
+        "scale"
+      ],
+      "additionalProperties": false,
+      "description": "The key every pitched sound of a Short is in."
+    },
     "OrbitGridParams": {
       "type": "object",
       "properties": {
@@ -620,7 +694,7 @@
         "maxRadius"
       ],
       "additionalProperties": false,
-      "description": "Foundation smoke generator. Rings of objects whose turns per loop form a harmonic series, so every ring's lead object lines up again at the loop point."
+      "description": "Rings of objects whose turns per loop form a harmonic series, so every ring's lead object lines up once per loop: the payoff after a build-up."
     },
     "QaCheck": {
       "type": "object",
@@ -680,12 +754,36 @@
         "fail"
       ]
     },
+    "SoundDesign": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/MusicalKey"
+        },
+        "material": {
+          "$ref": "#/$defs/SoundMaterial"
+        },
+        "reverb": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Level of the synthesized room; 0 is dry."
+        }
+      },
+      "required": [
+        "key",
+        "material",
+        "reverb"
+      ],
+      "additionalProperties": false
+    },
     "SoundEvent": {
       "type": "object",
       "properties": {
         "frame": {
-          "type": "integer",
-          "minimum": 0
+          "type": "number",
+          "minimum": 0,
+          "description": "When it happens; fractional frames place sounds to the sample."
         },
         "kind": {
           "$ref": "#/$defs/SoundEventKind"
@@ -721,8 +819,19 @@
       "enum": [
         "click",
         "tick",
-        "chime"
-      ]
+        "chime",
+        "swell"
+      ],
+      "description": "What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact."
+    },
+    "SoundMaterial": {
+      "type": "string",
+      "enum": [
+        "glass",
+        "wood",
+        "metal"
+      ],
+      "description": "What the struck objects sound like they are made of."
     }
   }
 }

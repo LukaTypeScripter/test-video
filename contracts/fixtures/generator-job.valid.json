@@ -8,6 +8,11 @@
   "width": 1080,
   "height": 1920,
   "loop": true,
-  "audio": { "sampleRate": 48000, "peakDbfs": -1 },
+  "audio": {
+    "sampleRate": 48000,
+    "loudnessLufs": -14,
+    "truePeakDbtp": -1.5,
+    "design": { "key": { "tonic": "D", "scale": "major-pentatonic" }, "material": "glass", "reverb": 0.3 }
+  },
   "outputDir": "E:/engine-editor/shorts/S0001-example/generated"
 }

@@ -15,18 +15,42 @@ export const OrbitGridParams = z
   .meta({
     id: "OrbitGridParams",
     description:
-      "Foundation smoke generator. Rings of objects whose turns per loop form a harmonic series, " +
-      "so every ring's lead object lines up again at the loop point.",
+      "Rings of objects whose turns per loop form a harmonic series, so every ring's lead object " +
+      "lines up once per loop: the payoff after a build-up.",
   });
 
 export const GeneratorSpec = z
   .discriminatedUnion("type", [OrbitGridParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
+export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+
+export const MusicalKey = z
+  .strictObject({
+    tonic: z.enum(NOTE_NAMES),
+    scale: z.enum(["major-pentatonic", "minor-pentatonic"]),
+  })
+  .meta({ id: "MusicalKey", description: "The key every pitched sound of a Short is in." });
+
+export const SoundMaterial = z
+  .enum(["glass", "wood", "metal"])
+  .meta({ id: "SoundMaterial", description: "What the struck objects sound like they are made of." });
+
+/** The creative sound choices of one Short. */
+export const SoundDesign = z
+  .strictObject({
+    key: MusicalKey,
+    material: SoundMaterial,
+    reverb: z.number().min(0).max(1).describe("Level of the synthesized room; 0 is dry."),
+  })
+  .meta({ id: "SoundDesign" });
+
 export const AudioSettings = z
   .strictObject({
     sampleRate: z.int().min(8000).max(192000),
-    peakDbfs: z.number().min(-24).max(0),
+    loudnessLufs: z.number().min(-30).max(-6).describe("Integrated loudness target, ITU-R BS.1770."),
+    truePeakDbtp: z.number().min(-12).max(0).describe("Ceiling for peaks, including peaks between samples."),
+    design: SoundDesign,
   })
   .meta({ id: "AudioSettings" });
 
@@ -66,12 +90,17 @@ export const MotionManifest = z
   });
 
 export const SoundEventKind = z
-  .enum(["click", "tick", "chime"])
-  .meta({ id: "SoundEventKind" });
+  .enum(["click", "tick", "chime", "swell"])
+  .meta({
+    id: "SoundEventKind",
+    description:
+      "What happened. tick: an object passed a point. chime: everything lined up. " +
+      "swell: tension that resolves on this frame. click: a plain contact.",
+  });
 
 export const SoundEvent = z
   .strictObject({
-    frame: z.int().min(0),
+    frame: z.number().min(0).describe("When it happens; fractional frames place sounds to the sample."),
     kind: SoundEventKind,
     value: z.number().min(0).max(1).describe("Maps to pitch."),
     gain: z.number().min(0).max(1),
@@ -92,7 +121,10 @@ export const AudioInfo = z
     sampleRate: z.int().min(8000).max(192000),
     channels: z.int().min(1).max(2),
     samples: PositiveInt,
-    peakDbfs: z.number().min(-120).max(0),
+    peakDbfs: z.number().min(-120).max(0).describe("Highest sample."),
+    integratedLufs: z.number().nullable().describe("Measured loudness; null for silence."),
+    truePeakDbtp: z.number().nullable().describe("Measured peak between samples; null for silence."),
+    limiterReductionDb: z.number().min(0).describe("The deepest the limiter cut to hold the ceiling."),
   })
   .meta({ id: "AudioInfo" });
 
@@ -109,6 +141,8 @@ export const GeneratorResult = z
     height: Dimension,
     loop: z.boolean(),
     motion: MotionManifest,
+    /** Whole-frame values such as camera zoom, laid out with one object. */
+    scene: MotionManifest,
     eventsFile: FileName,
     eventCount: z.int().min(0),
     audio: AudioInfo,
@@ -122,3 +156,5 @@ export type GeneratorJob = z.infer<typeof GeneratorJob>;
 export type GeneratorResult = z.infer<typeof GeneratorResult>;
 export type MotionManifest = z.infer<typeof MotionManifest>;
 export type SoundEvent = z.infer<typeof SoundEvent>;
+export type SoundDesign = z.infer<typeof SoundDesign>;
+export type MusicalKey = z.infer<typeof MusicalKey>;

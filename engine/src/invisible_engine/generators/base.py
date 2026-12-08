@@ -22,6 +22,8 @@ class Timing:
 class GeneratorOutput:
     motion: NDArray[np.float32]  # [frames, objects, channels]
     channels: list[str]
+    scene: NDArray[np.float32]  # whole-frame values such as camera zoom: [frames, 1, channels]
+    scene_channels: list[str]
     events: list[Event]
     loop_closure_error: float
     warnings: list[str] = field(default_factory=list)
