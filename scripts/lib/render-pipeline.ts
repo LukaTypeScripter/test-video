@@ -20,6 +20,8 @@ const GL = "angle" as const;
  * 30 s; on the production machine a 2.3 MB motion file once took longer than that to arrive.
  */
 const LOAD_TIMEOUT_MS = 180_000;
+/** How often render progress is saved to the job record. */
+const PROGRESS_SAVE_MS = 2_000;
 
 const PRESETS = {
   preview: { scale: 0.5, crf: 28, x264Preset: "veryfast" },
@@ -175,7 +177,7 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
       logLevel: "warn",
       onProgress: ({ renderedFrames, encodedFrames, progress, stitchStage }) => {
         const now = Date.now();
-        if (now - lastWrite < 500 && progress < 1) return;
+        if (now - lastWrite < PROGRESS_SAVE_MS && progress < 1) return;
         lastWrite = now;
         record.update({
           stage: stitchStage === "muxing" ? "muxing audio" : "rendering and encoding",
@@ -240,5 +242,6 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
   } finally {
     process.off("SIGINT", onSigint);
     await server.close();
+    await record.flush(); // the record is written in the background; it must be on disk on return
   }
 }

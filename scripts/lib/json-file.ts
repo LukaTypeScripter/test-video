@@ -24,3 +24,12 @@ export function writeJsonAtomic(file: string, data: unknown): void {
   fs.writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
   fs.renameSync(temp, file);
 }
+
+/** writeJsonAtomic without blocking the event loop. The caller keeps writes to one file in sequence. */
+export async function writeJsonAtomicAsync(file: string, data: unknown): Promise<void> {
+  const text = `${JSON.stringify(data, null, 2)}\n`;
+  await fs.promises.mkdir(path.dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  await fs.promises.writeFile(temp, text, "utf8");
+  await fs.promises.rename(temp, file);
+}
