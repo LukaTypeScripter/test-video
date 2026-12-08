@@ -1,6 +1,7 @@
 import type React from "react";
 import type { GeneratorResult } from "../domain/contracts/generator.ts";
 import type { Motion } from "../lib/motion.ts";
+import { EscapeRingsScene } from "./escape-rings/EscapeRingsScene.tsx";
 import { OrbitGridScene } from "./orbit-grid/OrbitGridScene.tsx";
 import { SortingMachineScene } from "./sorting-machine/SortingMachineScene.tsx";
 
@@ -17,4 +18,5 @@ type GeneratorType = GeneratorResult["generator"]["type"];
 export const GENERATOR_SCENES: Record<GeneratorType, React.FC<GeneratorSceneProps>> = {
   "orbit-grid": OrbitGridScene,
   "sorting-machine": SortingMachineScene,
+  "escape-rings": EscapeRingsScene,
 };

@@ -32,8 +32,20 @@ export const SortingMachineParams = z
       "until a scanline sweeps the sorted stack and the chips scatter back to the opening shuffle.",
   });
 
+export const EscapeRingsParams = z
+  .strictObject({
+    type: z.literal("escape-rings"),
+    rings: z.int().min(3).max(10).describe("How many spinning rings the ball has to break out of."),
+  })
+  .meta({
+    id: "EscapeRingsParams",
+    description:
+      "A ball bounces inside spinning rings, each with a gap, playing a melody note on every bounce; " +
+      "it slips out ring by ring, the last escape lands the chord, and the rings draw themselves back in.",
+  });
+
 export const GeneratorSpec = z
-  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams])
+  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
 export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;

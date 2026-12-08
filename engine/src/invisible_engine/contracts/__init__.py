@@ -7,6 +7,7 @@ models.py is generated: never edit it by hand. Change the Zod schema, then run `
 from invisible_engine.contracts.models import (
     AudioInfo,
     AudioSettings,
+    EscapeRingsParams,
     EventsFile,
     FileMetadata,
     GeneratorJob,
@@ -25,6 +26,7 @@ from invisible_engine.contracts.models import (
 __all__ = [
     "AudioInfo",
     "AudioSettings",
+    "EscapeRingsParams",
     "EventsFile",
     "FileMetadata",
     "GeneratorJob",

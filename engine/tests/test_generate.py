@@ -85,3 +85,15 @@ def test_generates_a_sorting_machine(tmp_path: Path) -> None:
     assert (tmp_path / "motion.bin").stat().st_size == 300 * 16 * len(names) * 4
     assert result.audio.integrated_lufs == pytest.approx(-14.0, abs=0.2)
     assert result.loop_closure_error < 1e-9
+
+
+def test_generates_escape_rings(tmp_path: Path) -> None:
+    spec = {"type": "escape-rings", "rings": 4}
+    result = generate(tmp_path, generator=spec, durationInFrames=300)
+    assert result.generator.model_dump(by_alias=True) == spec
+    assert result.motion.objects == 5 and result.motion.frames == 300
+    names = ["x", "y", "radius", "angle", "gap", "draw", "shatter", "glow"]
+    assert result.motion.channels == [Channel(n) for n in names]
+    assert (tmp_path / "motion.bin").stat().st_size == 300 * 5 * len(names) * 4
+    assert result.audio.integrated_lufs == pytest.approx(-14.0, abs=0.2)
+    assert result.loop_closure_error < 1e-9

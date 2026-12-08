@@ -14,6 +14,7 @@ from invisible_engine.audio.wav import write_pcm16
 from invisible_engine.contracts import (
     AudioInfo,
     AudioSettings,
+    EscapeRingsParams,
     EventsFile,
     GeneratorJob,
     GeneratorResult,
@@ -22,7 +23,7 @@ from invisible_engine.contracts import (
     SortingMachineParams,
     SoundEvent,
 )
-from invisible_engine.generators import orbit_grid, sorting_machine
+from invisible_engine.generators import escape_rings, orbit_grid, sorting_machine
 from invisible_engine.generators.base import GeneratorOutput, Timing
 from invisible_engine.io.hashing import config_hash
 from invisible_engine.io.jsonio import write_model
@@ -42,6 +43,8 @@ def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
         return orbit_grid.generate(spec.rings, spec.per_ring, spec.max_radius, timing)
     if isinstance(spec, SortingMachineParams):
         return sorting_machine.generate(spec.algorithm, spec.count, timing)
+    if isinstance(spec, EscapeRingsParams):
+        return escape_rings.generate(spec.rings, timing)
     raise ValueError(f"No generator for {type(spec).__name__}")
 
 

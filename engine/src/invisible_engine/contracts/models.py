@@ -37,6 +37,22 @@ class AudioInfo(BaseModel):
     """
 
 
+class EscapeRingsParams(BaseModel):
+    """
+    A ball bounces inside spinning rings, each with a gap, playing a melody note on every bounce; it slips out ring by ring, the last escape lands the chord, and the rings draw themselves back in.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Literal["escape-rings"]
+    rings: Annotated[int, Field(ge=3, le=10)]
+    """
+    How many spinning rings the ball has to break out of.
+    """
+
+
 class FileMetadata(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -288,7 +304,7 @@ class GeneratorJob(BaseModel):
     """
     Identifier made of letters, digits, dot, dash and underscore.
     """
-    generator: OrbitGridParams | SortingMachineParams
+    generator: OrbitGridParams | SortingMachineParams | EscapeRingsParams
     """
     Which generator to run, with its parameters.
     """
@@ -326,7 +342,7 @@ class GeneratorResult(BaseModel):
     """
     engine_version: Annotated[str, Field(alias="engineVersion", min_length=1)]
     config_hash: Annotated[str, Field(alias="configHash", pattern="^[0-9a-f]{64}$")]
-    generator: OrbitGridParams | SortingMachineParams
+    generator: OrbitGridParams | SortingMachineParams | EscapeRingsParams
     """
     Which generator to run, with its parameters.
     """

@@ -2,6 +2,7 @@
 //   npm run make-short -- --id S0001 --slug orbit-sync --title "Orbit sync" \
 //     --rings 8 --per-ring 12 --radius 2.2 --seconds 20 --seed 7 --note "How it differs from earlier Shorts"
 //   npm run make-short -- --generator sorting-machine --count 64 --id S0002 --slug sort-64 --title "64 chips sort themselves"
+//   npm run make-short -- --generator escape-rings --rings 8 --id S0003 --slug escape-8 --title "Can it escape 8 rings?"
 // Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
 //     --key D --scale minor-pentatonic --material wood --reverb 0.2
 // Regenerate an existing Short (reuses the result when nothing changed):
@@ -61,6 +62,9 @@ function chosenSound(seed: number): SoundDesign {
 function chosenGenerator(): GeneratorSpec {
   if (values.generator === "sorting-machine") {
     return GeneratorSpecSchema.parse({ type: "sorting-machine", algorithm: values.algorithm, count: toNumber("count", values.count) });
+  }
+  if (values.generator === "escape-rings") {
+    return GeneratorSpecSchema.parse({ type: "escape-rings", rings: toNumber("rings", values.rings) });
   }
   return GeneratorSpecSchema.parse({
     type: values.generator,
