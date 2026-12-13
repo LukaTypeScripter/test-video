@@ -1,11 +1,58 @@
 # Project State
 
-**Last updated:** 2026-12-08
-**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. Sorting Machine and
-Escape Rings (2D physics) built; see `docs/IMPLEMENTATION_PLAN.md` Step 3.
-**Next action:** the creator does the one-time YouTube setup (`docs/YOUTUBE_SETUP.md`), decides
-"made for kids" for the channel, and uploads S0003 (by hand now, or approves it for the uploader).
-Still open from before: whether S0001's payoff hit sounds flattened.
+**Last updated:** 2026-12-14
+**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
+states elimination marble race (`states-race`). S0004 rendered and passed QA, but the creator
+judged it short on interactions (below).
+**Next action:** make the race much more interactive (plan below), then a new sample Short. S0004
+is not to be uploaded unless the creator says so.
+
+## Creator feedback on S0004 (2026-12-14)
+
+- Creator, after watching S0004 `final-v001.mp4`: "it dosnt have more interactions that will
+  satisfy watchers, note that". Recorded as a requirement for every states race from now on.
+- What the numbers show (from `layout.json` and `events.json`): racing is 20.0 s of the 36 s; the
+  rest is the intro, results cards and the winner. Leg 1 had 1 peg and 2 spinners (2 peg hits),
+  leg 2 only ramps (no pegs, no spinners), the final 6 bumps (10 hits). Marbles mostly roll alone
+  down long ramps: few marble-to-marble contacts, and nothing on the course reacts except peg flashes.
+- Plan to answer it (not built yet):
+  1. Crowding: bottlenecks, narrow gaps and funnels in every leg, so marbles jostle, block and
+     overtake each other.
+  2. A course that reacts: pinball bumpers that kick, glass blocks that crack and shatter after hits,
+     trapdoors and elimination pits, spinning wheels with pockets, boost pads and trampolines,
+     elevators.
+  3. Drama: live positions, lead-change callouts, a slow-motion photo finish when it is close, the
+     last places marked "in danger".
+  4. Feedback on every hit: sparks, impact rings, a stronger shake on big hits.
+  5. More racing, less waiting: shorter cards between legs, so racing fills most of the Short.
+  6. Viewers: "comment your state" prompt, a season table across the daily races, next races drawn
+     from the comments.
+
+## Research, the states race and YouTube connection (2026-12-13)
+
+- Creator: S0003 got 5 views; research what engages a US audience and make bigger, better videos;
+  long videos too. Findings: `docs/RESEARCH_2026-12-13.md` (commit `6a5d1ed`). Escape-ring videos
+  are saturated; elimination marble races (2D, roster bar, "who wins?") and long simulation
+  compilations get millions.
+- Creator chose: **50 US States race** (Shorts, plus 8–12 min 16:9 long videos) and **a daily Short
+  plus a weekly long video**.
+- GitHub: remote `origin` = `https://github.com/LukaTypeScripter/test-video.git` (creator asked);
+  `main` and `step-2-foundation` pushed. History checked for secrets first: none.
+- `states-race` generator (commit `179c86f`): numpy marble physics; seeded courses of pegs, zigzag
+  ramps, bumps and spinners; legs knock out the last marbles until one wins; the loop closes on the
+  opening grid. Contracts `StatesRaceParams`, `StatesRaceLayout`, optional `layoutFile`. Scene:
+  neon course, glossy marbles, roster, "Which state wins?" hook, results cards, winner screen. The
+  portrait course stays clear of the Shorts buttons and caption, tested at the push-in zoom.
+- Flags (commit `ac658c3`): creator asked for flags instead of state codes and approved
+  downloading the 50 state flags from flagcdn.com (Flagpedia), 640 px PNGs, now in `public/flags`.
+  Marbles wear their flag; the roster shows flag and code.
+- S0004 `states-8`: TX, CA, FL, NY, OH, AZ, GA, WA; 3 legs; 36 s; seed 4. Washington wins.
+  Rendered in 26.4 s; **QA pass, 21 of 21**. Sound -14.0 LUFS, limiter cut 5.6 dB after lowering
+  the knockout bursts (was 8.6 dB). Not uploaded.
+- YouTube API connected: creator signed in through the "Youtube Email" Chrome; channel
+  "Invisible Layer" (0 subscribers, 1 video). Tokens in `.secrets/youtube/` (git-ignored). The
+  creator wants Claude to schedule and upload; scheduling (`publishAt`) is not built yet, and each
+  video still needs the creator's approval.
 
 ## YouTube manager (2026-12-08)
 
@@ -167,7 +214,7 @@ Approved by the creator ("yea") after the proposal in the conversation. In the w
 
 ## Open decisions
 
-1. Git: local only for now. Add a private remote later if wanted.
+1. Git: remote `origin` on GitHub since 2026-12-13 (creator).
 2. Step 3 order after the Sorting Machine: 2D physics simulations next (creator, 2026-12-08); Packet Flow and Chip Assembly after that, unless the creator swaps them.
 
 ## Installed so far
