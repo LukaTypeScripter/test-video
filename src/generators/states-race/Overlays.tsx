@@ -195,6 +195,8 @@ const Title: React.FC<{ scene: Motion }> = ({ scene }) => {
   const unit = Math.min(width, height);
   const title = channelValue(scene, frame, "title");
   if (title <= 0.001) return null;
+  // a heartbeat on the race clock, which runs on across the loop seam
+  const beat = Math.sin(2 * Math.PI * 1.4 * channelValue(scene, frame, "clock")) ** 2;
   return (
     <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 0.36 * height, opacity: title }}>
       <div
@@ -205,7 +207,7 @@ const Title: React.FC<{ scene: Motion }> = ({ scene }) => {
           background: "rgba(8, 13, 23, 0.72)",
           border: `${0.004 * unit}px solid rgba(255, 209, 102, 0.6)`,
           boxShadow: "0 0 60px rgba(255, 209, 102, 0.25)",
-          transform: `scale(${0.92 + 0.08 * title})`,
+          transform: `scale(${(0.92 + 0.08 * title) * (1 + 0.035 * beat)})`,
         }}
       >
         <Label size={0.12 * unit} spacing="0.01em">

@@ -244,14 +244,15 @@ function drawBumpers(ctx: CanvasRenderingContext2D, leg: RaceLeg, hits: CourseHi
   const s = cam.scale * cam.zoom;
   leg.bumpers.forEach((b, i) => {
     const kick = flashAt(hits.bumpers.get(i), frame, 5);
+    const breath = 0.5 + 0.5 * Math.sin((2 * Math.PI * frame) / 30 + 1.3 * i); // a 30-frame period divides every loop
     const [px, py] = toPixel(cam, b.x, b.y);
-    const r = b.radius * s * ease * (1 + 0.22 * kick);
-    const halo = ctx.createRadialGradient(px, py, 0.6 * r, px, py, r * (2.4 + 1.5 * kick));
-    halo.addColorStop(0, rgba(rgb, 0.45 + 0.4 * kick));
+    const r = b.radius * s * ease * (1 + 0.22 * kick + 0.06 * breath);
+    const halo = ctx.createRadialGradient(px, py, 0.6 * r, px, py, r * (2.4 + 1.5 * kick + 0.6 * breath));
+    halo.addColorStop(0, rgba(rgb, 0.35 + 0.2 * breath + 0.4 * kick));
     halo.addColorStop(1, rgba(rgb, 0));
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(px, py, r * (2.4 + 1.5 * kick), 0, 2 * Math.PI);
+    ctx.arc(px, py, r * (2.4 + 1.5 * kick + 0.6 * breath), 0, 2 * Math.PI);
     ctx.fill();
     neon(ctx, () => ctx.arc(px, py, 0.82 * r, 0, 2 * Math.PI), rgb, 0.2 * r, ease, kick);
     const core = ctx.createRadialGradient(px - 0.25 * r, py - 0.3 * r, 0, px, py, 0.62 * r);
@@ -710,7 +711,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
   flags,
 }) => {
   const frame = useCurrentFrame();
-  const { width, height, fps } = useVideoConfig();
+  const { width, height, fps, durationInFrames } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const looks = useMemo<BallLook[]>(
     () => layout.entrants.map((e) => ({ body: hexToRgb(e.color), dark: hexToRgb(e.dark), code: e.code, flag: flags.get(e.code) ?? null })),
@@ -737,8 +738,10 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
       }
     }
     const legHits = hits[legIndex] ?? courseHits(leg);
-    drawCourse(ctx, leg, legHits, cam, frame, value("build"), value("gate"), value("clock"), finishFlash, fps);
-    drawSparks(ctx, leg, cam, frame, tint);
+    // the first course drawing back in for the loop is the one the video opens on: fresh glass, no hits yet
+    const courseFrame = legIndex === 0 && frame >= layout.resetFrame ? frame - durationInFrames : frame;
+    drawCourse(ctx, leg, legHits, cam, courseFrame, value("build"), value("gate"), value("clock"), finishFlash, fps);
+    drawSparks(ctx, leg, cam, courseFrame, tint);
     // the course fades out under its view band, so the Shorts caption area stays calm
     const fadeTop = layout.viewBottom * cam.scale + 0.02 * height;
     const fade = ctx.createLinearGradient(0, fadeTop, 0, fadeTop + 0.08 * height);
@@ -781,8 +784,18 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
       }
       const x = channelValue(motion, frame, "x", e);
       const y = channelValue(motion, frame, "y", e);
+      let roll = channelValue(motion, frame, "roll", e);
+      let hop = 0;
+      const clock = value("clock");
+      if (state === RACING && clock < 0 && Math.round(channelValue(motion, frame, "rank", e)) === 0) {
+        // eager at the gate: little hops, settling just before it opens (the clock runs on across the loop seam)
+        const settle = Math.min(1, -clock / 0.35);
+        const phase = 2 * Math.PI * (1.7 * clock + hash01(e, 0, 21));
+        hop = settle * 0.55 * r * Math.max(0, Math.sin(phase)) ** 2;
+        roll += settle * 0.25 * Math.sin(phase + 0.8);
+      }
       // a short streak behind fast marbles
-      if (state === 0 && scale > 0.9) {
+      if (state === 0 && scale > 0.9 && clock >= 0) {
         let px = x;
         let py = y;
         for (let k = 1; k <= TRAIL_FRAMES; k++) {
@@ -812,7 +825,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
         [px, py] = toFrame(cam, x, y);
         drawRays(ctx, px, py, r * cam.scale * scale, frame, Math.min(1, (scale - 1.5) / 1.5));
       } else {
-        [px, py] = toPixel(cam, x, y);
+        [px, py] = toPixel(cam, x, y - hop);
       }
       const radius = r * (onStage ? cam.scale : s) * scale;
       const knocked = state === OUT ? 1 : 0;
@@ -837,7 +850,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
         continue;
       }
       if (racing && rank > leg.advance) drawDanger(ctx, px, py, radius, frame);
-      drawMarble(ctx, look, px, py, radius, channelValue(motion, frame, "roll", e), channelValue(motion, frame, "glow", e), knocked);
+      drawMarble(ctx, look, px, py, radius, roll, channelValue(motion, frame, "glow", e), knocked);
       if (racing && rank === 1) drawCrown(ctx, px, py, radius, frame);
       if (racing && call?.entrant === e) {
         drawLeaderTag(ctx, px, py, radius, call.age, toPixel(cam, course.left, 0)[0], toPixel(cam, course.right, 0)[0]);
@@ -854,7 +867,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
       ctx.fillRect(0, 0, width, height);
     }
     ctx.globalCompositeOperation = "source-over";
-  }, [frame, width, height, fps, layout, motion, scene, looks, hits]);
+  }, [frame, width, height, fps, durationInFrames, layout, motion, scene, looks, hits]);
 
   return <canvas ref={canvasRef} width={width} height={height} style={{ position: "absolute", inset: 0 }} />;
 };
