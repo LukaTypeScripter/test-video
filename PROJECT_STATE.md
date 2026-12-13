@@ -2,10 +2,10 @@
 
 **Last updated:** 2026-12-14
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
-states elimination marble race (`states-race`). S0004 rendered and passed QA, but the creator
-judged it short on interactions (below).
-**Next action:** make the race much more interactive (plan below), then a new sample Short. S0004
-is not to be uploaded unless the creator says so.
+states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
+the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
+**Next action:** the creator watches S0005 and decides whether it goes up. Neither S0004 nor S0005
+is uploaded or scheduled without the creator's approval for that video.
 
 ## Creator feedback on S0004 (2026-12-14)
 
@@ -15,18 +15,48 @@ is not to be uploaded unless the creator says so.
   rest is the intro, results cards and the winner. Leg 1 had 1 peg and 2 spinners (2 peg hits),
   leg 2 only ramps (no pegs, no spinners), the final 6 bumps (10 hits). Marbles mostly roll alone
   down long ramps: few marble-to-marble contacts, and nothing on the course reacts except peg flashes.
-- Plan to answer it (not built yet):
+- Plan to answer it (items 1-6 built on 2026-12-14, commit `49992e2`, except where marked later):
   1. Crowding: bottlenecks, narrow gaps and funnels in every leg, so marbles jostle, block and
      overtake each other.
   2. A course that reacts: pinball bumpers that kick, glass blocks that crack and shatter after hits,
-     trapdoors and elimination pits, spinning wheels with pockets, boost pads and trampolines,
-     elevators.
-  3. Drama: live positions, lead-change callouts, a slow-motion photo finish when it is close, the
-     last places marked "in danger".
+     trapdoors and elimination pits (later), spinning wheels with pockets, boost pads and trampolines
+     (later), elevators (later).
+  3. Drama: live positions, lead-change callouts, a slow-motion photo finish when it is close
+     (later), the last places marked "in danger".
   4. Feedback on every hit: sparks, impact rings, a stronger shake on big hits.
   5. More racing, less waiting: shorter cards between legs, so racing fills most of the Short.
-  6. Viewers: "comment your state" prompt, a season table across the daily races, next races drawn
-     from the comments.
+  6. Viewers: "comment your state" prompt, a season table across the daily races (later), next
+     races drawn from the comments (later).
+
+## Interaction upgrade (2026-12-14, commit `49992e2`)
+
+- Course parts: bumpers (kick sideways like pinball, KICK_SPEED 4.5), glass bars (crack on hits over
+  0.9 world/s, shatter at 0 hp), glass floors across the course (hp = marbles + 1, or break 1.4 s
+  after the first touch), windmills standing by the walls, necks (3r gaps), wall ledges above bumper
+  fields. Eight course variants of four or five sections each.
+- The course is 1.55 view bands tall; the camera follows the fight for the last place that advances
+  and never lets the front slip out of view, so every crossing is filmed at the line. The course
+  fades out under the band so the Shorts caption area stays calm.
+- Live places per frame (smoothed over 9 frames), a crown on the leader with hysteresis, a "NEW
+  LEADER" tag over each new leader (calls at least 1.2 s apart, none in the last 0.3 s), red rings
+  on places that would be knocked out, markers for marbles above the view, sparks and impact rings,
+  "COMMENT YOUR STATE" on the winner screen.
+- Sound: `pop` (bumper) and `shatter` (glass) voices.
+- Timing: intro 1.3 s, course swap 0.8 s, results 0.45 s; the final no longer reserves a knockout
+  pause. Racing share of a 36 s Short, 8 states, 3 legs: 59% (S0004) to 71% (seed 4); trial seeds
+  69-74%, winner's moment 3.1-4.7 s.
+- S0005 `states-8-live`: same roster as S0004 (TX, CA, FL, NY, OH, AZ, GA, WA), 3 legs, 36 s,
+  seed 4. California wins; 6 lead changes; glass breaks in every leg; racing 25.7 s (71%); -14.0
+  LUFS, limiter cut 3.0 dB (5.6 dB in S0004). `final-v003.mp4`: **QA pass, 21 of 21**
+  (`shorts/S0005-states-8-live/qa/final-v003.qa.md`). Not uploaded.
+  - v001 warned motion-from-start (opening mean 0.0045 against a typical step of 1.42: the hook
+    frame stood still). Fix: marbles hop at the gate, the question card pulses, bumpers breathe,
+    all on the race clock so the seam stays smooth.
+  - v002 warned loop-picture-seam (3.08 times a typical step). Cause: the first course came back
+    for the loop with the glass that broke in leg 1 still missing. Fix: that course is drawn on its
+    own pre-race timeline. v003 seam: 1.58 times a typical step (S0004: 2.15).
+  - One render hung for 10 minutes on Remotion's `ffmpeg -hide_banner -devices` probe, before any
+    frame; stopped and retried, the retry took 38 s.
 
 ## Research, the states race and YouTube connection (2026-12-13)
 
