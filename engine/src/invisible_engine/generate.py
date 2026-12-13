@@ -22,8 +22,9 @@ from invisible_engine.contracts import (
     OrbitGridParams,
     SortingMachineParams,
     SoundEvent,
+    StatesRaceParams,
 )
-from invisible_engine.generators import escape_rings, orbit_grid, sorting_machine
+from invisible_engine.generators import escape_rings, orbit_grid, sorting_machine, states_race
 from invisible_engine.generators.base import GeneratorOutput, Timing
 from invisible_engine.io.hashing import config_hash
 from invisible_engine.io.jsonio import write_model
@@ -35,6 +36,7 @@ EVENTS_FILE = "events.json"
 HEAVY_LIMITING_DB = 6.0
 AUDIO_FILE = "audio.wav"
 RESULT_FILE = "result.json"
+LAYOUT_FILE = "layout.json"
 
 
 def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
@@ -45,6 +47,10 @@ def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
         return sorting_machine.generate(spec.algorithm, spec.count, timing)
     if isinstance(spec, EscapeRingsParams):
         return escape_rings.generate(spec.rings, timing)
+    if isinstance(spec, StatesRaceParams):
+        return states_race.generate(
+            list(spec.states), spec.legs, timing, job.width, job.height, job.schema_version
+        )
     raise ValueError(f"No generator for {type(spec).__name__}")
 
 
@@ -91,6 +97,9 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
             )
     write_motion(out / MOTION_FILE, output.motion)
     write_motion(out / SCENE_FILE, output.scene)
+    (out / LAYOUT_FILE).unlink(missing_ok=True)
+    if output.layout is not None:
+        write_model(out / LAYOUT_FILE, output.layout)
 
     events = EventsFile(
         schema_version=job.schema_version,
@@ -147,6 +156,7 @@ def run_generate(job: GeneratorJob, job_json: dict[str, Any]) -> GeneratorResult
         ),
         loop_closure_error=output.loop_closure_error,
         warnings=warnings,
+        layout_file=LAYOUT_FILE if output.layout is not None else None,
     )
     write_model(out / RESULT_FILE, result)
     return result

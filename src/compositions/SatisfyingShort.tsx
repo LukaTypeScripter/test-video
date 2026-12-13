@@ -3,7 +3,7 @@ import { AbsoluteFill, type CalculateMetadataFunction, Html5Audio } from "remoti
 import { colors } from "../brand/tokens.ts";
 import type { GeneratorResult } from "../domain/contracts/generator.ts";
 import { GENERATOR_SCENES } from "../generators/registry.ts";
-import { useMotion } from "../lib/motion.ts";
+import { useLayoutData, useMotion } from "../lib/motion.ts";
 import { loadResult, siblingUrl } from "../lib/result.ts";
 import { SafeAreaGuide } from "../lib/SafeAreaGuide.tsx";
 
@@ -34,10 +34,11 @@ export const calculateShortMetadata: CalculateMetadataFunction<SatisfyingShortPr
 export const Scene: React.FC<{ result: GeneratorResult; resultUrl: string }> = ({ result, resultUrl }) => {
   const motion = useMotion(siblingUrl(resultUrl, result.motion.file), result.motion);
   const scene = useMotion(siblingUrl(resultUrl, result.scene.file), result.scene);
+  const layout = useLayoutData(result.layoutFile ? siblingUrl(resultUrl, result.layoutFile) : null);
   const Generator = GENERATOR_SCENES[result.generator.type];
   return (
     <>
-      {motion && scene ? <Generator result={result} motion={motion} scene={scene} /> : null}
+      {motion && scene && layout !== undefined ? <Generator result={result} motion={motion} scene={scene} layout={layout} /> : null}
       <Html5Audio src={siblingUrl(resultUrl, result.audio.file)} />
     </>
   );

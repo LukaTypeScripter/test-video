@@ -3,6 +3,8 @@
 //     --rings 8 --per-ring 12 --radius 2.2 --seconds 20 --seed 7 --note "How it differs from earlier Shorts"
 //   npm run make-short -- --generator sorting-machine --count 64 --id S0002 --slug sort-64 --title "64 chips sort themselves"
 //   npm run make-short -- --generator escape-rings --rings 8 --id S0003 --slug escape-8 --title "Can it escape 8 rings?"
+//   npm run make-short -- --generator states-race --states TX,CA,FL,NY,OH,AZ --legs 3 --seconds 36 \
+//     --id S0004 --slug states-6 --title "Which state wins?"
 // Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
 //     --key D --scale minor-pentatonic --material wood --reverb 0.2
 // Regenerate an existing Short (reuses the result when nothing changed):
@@ -23,6 +25,8 @@ const { values, positionals } = parseArgs({
     count: { type: "string", default: "64" },
     algorithm: { type: "string", default: "bitonic" },
     rings: { type: "string", default: "8" },
+    states: { type: "string" },
+    legs: { type: "string", default: "3" },
     "per-ring": { type: "string", default: "12" },
     radius: { type: "string", default: "2.2" },
     seconds: { type: "string", default: "20" },
@@ -62,6 +66,11 @@ function chosenSound(seed: number): SoundDesign {
 function chosenGenerator(): GeneratorSpec {
   if (values.generator === "sorting-machine") {
     return GeneratorSpecSchema.parse({ type: "sorting-machine", algorithm: values.algorithm, count: toNumber("count", values.count) });
+  }
+  if (values.generator === "states-race") {
+    if (!values.states) throw new Error("--states needs the racing states, e.g. TX,CA,FL,NY");
+    const states = values.states.split(",").map((code) => code.trim().toUpperCase());
+    return GeneratorSpecSchema.parse({ type: "states-race", states, legs: toNumber("legs", values.legs) });
   }
   if (values.generator === "escape-rings") {
     return GeneratorSpecSchema.parse({ type: "escape-rings", rings: toNumber("rings", values.rings) });

@@ -19,8 +19,15 @@ from invisible_engine.contracts.models import (
     MotionManifest,
     OrbitGridParams,
     QaCheck,
+    RaceEntrant,
+    RaceLeg,
+    RacePeg,
+    RaceSegment,
+    RaceSpinner,
     SortingMachineParams,
     SoundEvent,
+    StatesRaceLayout,
+    StatesRaceParams,
 )
 
 __all__ = [
@@ -38,6 +45,13 @@ __all__ = [
     "MotionManifest",
     "OrbitGridParams",
     "QaCheck",
+    "RaceEntrant",
+    "RaceLeg",
+    "RacePeg",
+    "RaceSegment",
+    "RaceSpinner",
     "SortingMachineParams",
     "SoundEvent",
+    "StatesRaceLayout",
+    "StatesRaceParams",
 ]

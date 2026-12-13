@@ -3,11 +3,12 @@
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/space-grotesk/latin-500.css";
+import "@fontsource/space-grotesk/latin-700.css";
 import { useEffect, useState } from "react";
 import { cancelRender, continueRender, delayRender } from "remotion";
 import { fonts } from "./tokens.ts";
 
-const FACES = [`500 64px "${fonts.mono}"`, `600 64px "${fonts.mono}"`, `500 64px "${fonts.headline}"`];
+const FACES = [`500 64px "${fonts.mono}"`, `600 64px "${fonts.mono}"`, `500 64px "${fonts.headline}"`, `700 64px "${fonts.headline}"`];
 
 /** Holds the frame until the brand fonts have loaded, so no frame is drawn in a fallback font. */
 export function useBrandFonts(): void {

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import NDArray
+from pydantic import BaseModel
 
 from invisible_engine.audio.mixer import Event
 
@@ -27,3 +28,4 @@ class GeneratorOutput:
     events: list[Event]
     loop_closure_error: float
     warnings: list[str] = field(default_factory=list)
+    layout: BaseModel | None = None  # static data some generators write as layout.json

@@ -9,7 +9,7 @@ from conftest import load_fixture
 
 from invisible_engine.audio.wav import read_float
 from invisible_engine.cli import main
-from invisible_engine.contracts import EventsFile, GeneratorJob, GeneratorResult
+from invisible_engine.contracts import EventsFile, GeneratorJob, GeneratorResult, StatesRaceLayout
 from invisible_engine.contracts.models import Channel
 from invisible_engine.generate import run_generate
 from invisible_engine.io.jsonio import read_model
@@ -97,3 +97,23 @@ def test_generates_escape_rings(tmp_path: Path) -> None:
     assert (tmp_path / "motion.bin").stat().st_size == 300 * 5 * len(names) * 4
     assert result.audio.integrated_lufs == pytest.approx(-14.0, abs=0.2)
     assert result.loop_closure_error < 1e-9
+
+
+def test_generates_a_states_race_with_its_layout(tmp_path: Path) -> None:
+    spec = {"type": "states-race", "states": ["TX", "CA", "FL", "NY"], "legs": 2}
+    result = generate(tmp_path, generator=spec, durationInFrames=900)
+    assert result.generator.model_dump(by_alias=True) == spec
+    assert result.motion.objects == 4 and result.motion.frames == 900
+    assert result.layout_file is not None
+    layout = read_model(tmp_path / str(result.layout_file.root), StatesRaceLayout)
+    assert [e.code for e in layout.entrants] == spec["states"]
+    assert len(layout.legs) == 2 and layout.standings[0] == layout.winner
+    assert result.loop_closure_error < 1e-9
+
+
+def test_other_generators_write_no_layout(tmp_path: Path) -> None:
+    result = generate(
+        tmp_path, generator={"type": "escape-rings", "rings": 3}, durationInFrames=450
+    )
+    assert result.layout_file is None
+    assert not (tmp_path / "layout.json").exists()

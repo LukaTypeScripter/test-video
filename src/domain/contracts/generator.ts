@@ -44,8 +44,30 @@ export const EscapeRingsParams = z
       "it slips out ring by ring, the last escape lands the chord, and the rings draw themselves back in.",
   });
 
+/** The 50 US states by USPS code, alphabetical by code. */
+export const US_STATE_CODES = [
+  "AK", "AL", "AR", "AZ", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "IA", "ID", "IL", "IN", "KS", "KY",
+  "LA", "MA", "MD", "ME", "MI", "MN", "MO", "MS", "MT", "NC", "ND", "NE", "NH", "NJ", "NM", "NV", "NY",
+  "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VA", "VT", "WA", "WI", "WV", "WY",
+] as const;
+
+export const UsState = z.enum(US_STATE_CODES).meta({ id: "UsState", description: "A US state by its USPS code." });
+
+export const StatesRaceParams = z
+  .strictObject({
+    type: z.literal("states-race"),
+    states: z.array(UsState).min(2).max(50).describe("The racing states, each at most once, in roster order."),
+    legs: z.int().min(1).max(12).describe("Elimination legs; the last one leaves a single winner."),
+  })
+  .meta({
+    id: "StatesRaceParams",
+    description:
+      "An elimination marble race between US states: every leg drops the marbles through a new course of " +
+      "pegs, ramps and spinners, the first ones across the line advance and the rest are knocked out.",
+  });
+
 export const GeneratorSpec = z
-  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams])
+  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams, StatesRaceParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
 export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
@@ -173,8 +195,78 @@ export const GeneratorResult = z
     audio: AudioInfo,
     loopClosureError: z.number().min(0),
     warnings: z.array(z.string()),
+    layoutFile: FileName.nullable()
+      .optional()
+      .describe("Static data some generators write besides the motion, such as a race course: JSON."),
   })
   .meta({ id: "GeneratorResult", description: "What a generator produced." });
+
+// ---------------------------------------------------------------------------
+// The states race's layout: courses, roster and results, written by Python next to the motion.
+// World units, y down, origin at the frame's top left.
+// ---------------------------------------------------------------------------
+
+const HexColor = z.string().regex(/^#[0-9A-F]{6}$/);
+
+export const RaceSegment = z
+  .strictObject({ ax: z.number(), ay: z.number(), bx: z.number(), by: z.number(), radius: z.number().positive() })
+  .meta({ id: "RaceSegment", description: "A wall, ramp or gate: a capsule from (ax, ay) to (bx, by)." });
+
+export const RacePeg = z
+  .strictObject({ x: z.number(), y: z.number(), radius: z.number().positive() })
+  .meta({ id: "RacePeg" });
+
+export const RaceSpinner = z
+  .strictObject({
+    x: z.number(),
+    y: z.number(),
+    half: z.number().positive().describe("Half the bar's length."),
+    radius: z.number().positive(),
+    phase: z.number(),
+    omega: z.number().describe("Radians per second; the angle is phase + omega × the leg clock."),
+  })
+  .meta({ id: "RaceSpinner", description: "A bar turning about its middle (x, y)." });
+
+export const RaceEntrant = z
+  .strictObject({ code: UsState, name: z.string().min(1), color: HexColor, dark: HexColor })
+  .meta({ id: "RaceEntrant" });
+
+export const RaceLeg = z
+  .strictObject({
+    index: z.int().min(0),
+    startFrame: z.int().min(0).describe("The course appears and the leg's marbles drop into the gate."),
+    gateFrame: z.int().min(0).describe("The gate opens; the leg clock is 0 here."),
+    endFrame: z.int().min(0).describe("The last place that advances is taken; the rest are knocked out."),
+    nextFrame: z.int().min(0).describe("The next leg, or the winner's moment, starts."),
+    advance: z.int().min(1),
+    entrants: z.array(z.int()).describe("Who races this leg, as indexes into entrants."),
+    order: z.array(z.int()).describe("Who advanced, in the order they crossed the line."),
+    eliminated: z.array(z.int()).describe("Who was knocked out, the closest to the line first."),
+    timeUp: z.boolean().describe("The leg ran out of time and how far each marble got decided the rest."),
+    finishY: z.number(),
+    gate: z.array(RaceSegment),
+    segments: z.array(RaceSegment),
+    pegs: z.array(RacePeg),
+    spinners: z.array(RaceSpinner),
+    pegHitFrames: z.array(z.int()).describe("When a marble struck a peg; pairs with pegHitPegs."),
+    pegHitPegs: z.array(z.int()),
+  })
+  .meta({ id: "RaceLeg" });
+
+export const StatesRaceLayout = z
+  .strictObject({
+    schemaVersion: SchemaVersion,
+    worldWidth: z.number().positive(),
+    worldHeight: z.number().positive(),
+    ballRadius: z.number().positive(),
+    entrants: z.array(RaceEntrant).min(2),
+    legs: z.array(RaceLeg).min(1),
+    winner: z.int().min(0),
+    standings: z.array(z.int()).describe("Final places, the winner first."),
+    winFrame: z.int().min(0).describe("The winner crosses the last line."),
+    resetFrame: z.int().min(0).describe("The race starts resetting to the opening grid, so the loop closes."),
+  })
+  .meta({ id: "StatesRaceLayout", description: "Courses, roster and results of one states race." });
 
 export type GeneratorSpec = z.infer<typeof GeneratorSpec>;
 export type GeneratorJob = z.infer<typeof GeneratorJob>;
@@ -183,3 +275,6 @@ export type MotionManifest = z.infer<typeof MotionManifest>;
 export type SoundEvent = z.infer<typeof SoundEvent>;
 export type SoundDesign = z.infer<typeof SoundDesign>;
 export type MusicalKey = z.infer<typeof MusicalKey>;
+export type StatesRaceLayout = z.infer<typeof StatesRaceLayout>;
+export type RaceLeg = z.infer<typeof RaceLeg>;
+export type RaceEntrant = z.infer<typeof RaceEntrant>;

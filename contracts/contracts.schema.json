@@ -13,6 +13,9 @@
     "EventsFile": {
       "$ref": "#/$defs/EventsFile"
     },
+    "StatesRaceLayout": {
+      "$ref": "#/$defs/StatesRaceLayout"
+    },
     "MediaQaJob": {
       "$ref": "#/$defs/MediaQaJob"
     },
@@ -374,6 +377,19 @@
           "items": {
             "type": "string"
           }
+        },
+        "layoutFile": {
+          "description": "Static data some generators write besides the motion, such as a race course: JSON.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "description": "A file name inside the job's output folder. No directories."
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -408,6 +424,9 @@
         },
         {
           "$ref": "#/$defs/EscapeRingsParams"
+        },
+        {
+          "$ref": "#/$defs/StatesRaceParams"
         }
       ],
       "description": "Which generator to run, with its parameters."
@@ -781,6 +800,239 @@
         "fail"
       ]
     },
+    "RaceEntrant": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/UsState"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        },
+        "dark": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "color",
+        "dark"
+      ],
+      "additionalProperties": false
+    },
+    "RaceLeg": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The course appears and the leg's marbles drop into the gate."
+        },
+        "gateFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The gate opens; the leg clock is 0 here."
+        },
+        "endFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The last place that advances is taken; the rest are knocked out."
+        },
+        "nextFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The next leg, or the winner's moment, starts."
+        },
+        "advance": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entrants": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Who races this leg, as indexes into entrants."
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Who advanced, in the order they crossed the line."
+        },
+        "eliminated": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Who was knocked out, the closest to the line first."
+        },
+        "timeUp": {
+          "type": "boolean",
+          "description": "The leg ran out of time and how far each marble got decided the rest."
+        },
+        "finishY": {
+          "type": "number"
+        },
+        "gate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceSegment"
+          }
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceSegment"
+          }
+        },
+        "pegs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RacePeg"
+          }
+        },
+        "spinners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceSpinner"
+          }
+        },
+        "pegHitFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a marble struck a peg; pairs with pegHitPegs."
+        },
+        "pegHitPegs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "index",
+        "startFrame",
+        "gateFrame",
+        "endFrame",
+        "nextFrame",
+        "advance",
+        "entrants",
+        "order",
+        "eliminated",
+        "timeUp",
+        "finishY",
+        "gate",
+        "segments",
+        "pegs",
+        "spinners",
+        "pegHitFrames",
+        "pegHitPegs"
+      ],
+      "additionalProperties": false
+    },
+    "RacePeg": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "RaceSegment": {
+      "type": "object",
+      "properties": {
+        "ax": {
+          "type": "number"
+        },
+        "ay": {
+          "type": "number"
+        },
+        "bx": {
+          "type": "number"
+        },
+        "by": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "ax",
+        "ay",
+        "bx",
+        "by",
+        "radius"
+      ],
+      "additionalProperties": false,
+      "description": "A wall, ramp or gate: a capsule from (ax, ay) to (bx, by)."
+    },
+    "RaceSpinner": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "half": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Half the bar's length."
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "phase": {
+          "type": "number"
+        },
+        "omega": {
+          "type": "number",
+          "description": "Radians per second; the angle is phase + omega × the leg clock."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "half",
+        "radius",
+        "phase",
+        "omega"
+      ],
+      "additionalProperties": false,
+      "description": "A bar turning about its middle (x, y)."
+    },
     "SortingMachineParams": {
       "type": "object",
       "properties": {
@@ -892,6 +1144,164 @@
         "metal"
       ],
       "description": "What the struck objects sound like they are made of."
+    },
+    "StatesRaceLayout": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d+$",
+          "description": "Contract version, major.minor. Readers refuse an unknown major version."
+        },
+        "worldWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "worldHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ballRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "entrants": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceEntrant"
+          }
+        },
+        "legs": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceLeg"
+          }
+        },
+        "winner": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "standings": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Final places, the winner first."
+        },
+        "winFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The winner crosses the last line."
+        },
+        "resetFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The race starts resetting to the opening grid, so the loop closes."
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "worldWidth",
+        "worldHeight",
+        "ballRadius",
+        "entrants",
+        "legs",
+        "winner",
+        "standings",
+        "winFrame",
+        "resetFrame"
+      ],
+      "additionalProperties": false,
+      "description": "Courses, roster and results of one states race."
+    },
+    "StatesRaceParams": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "states-race"
+        },
+        "states": {
+          "minItems": 2,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsState"
+          },
+          "description": "The racing states, each at most once, in roster order."
+        },
+        "legs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Elimination legs; the last one leaves a single winner."
+        }
+      },
+      "required": [
+        "type",
+        "states",
+        "legs"
+      ],
+      "additionalProperties": false,
+      "description": "An elimination marble race between US states: every leg drops the marbles through a new course of pegs, ramps and spinners, the first ones across the line advance and the rest are knocked out."
+    },
+    "UsState": {
+      "type": "string",
+      "enum": [
+        "AK",
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "FL",
+        "GA",
+        "HI",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MA",
+        "MD",
+        "ME",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NH",
+        "NJ",
+        "NM",
+        "NV",
+        "NY",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VA",
+        "VT",
+        "WA",
+        "WI",
+        "WV",
+        "WY"
+      ],
+      "description": "A US state by its USPS code."
     }
   }
 }

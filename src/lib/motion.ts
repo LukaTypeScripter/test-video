@@ -68,3 +68,34 @@ export function useMotion(url: string, manifest: MotionManifest): Motion | null 
 
   return motion;
 }
+
+/**
+ * Loads a generator's layout JSON once and holds the render until it is ready. Returns undefined
+ * while loading, and null at once when the generator wrote no layout.
+ */
+export function useLayoutData(url: string | null): unknown {
+  const [handle] = useState(() => (url ? delayRender(`Loading layout ${url}`) : null));
+  const [data, setData] = useState<unknown>(url ? undefined : null);
+
+  useEffect(() => {
+    if (!url || handle === null) return;
+    let cancelled = false;
+    fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load ${url}: HTTP ${response.status}`);
+        return response.json() as Promise<unknown>;
+      })
+      .then((json) => {
+        if (!cancelled) {
+          setData(json);
+          continueRender(handle);
+        }
+      })
+      .catch((error: unknown) => cancelRender(error instanceof Error ? error : new Error(String(error))));
+    return () => {
+      cancelled = true;
+    };
+  }, [url, handle]);
+
+  return data;
+}

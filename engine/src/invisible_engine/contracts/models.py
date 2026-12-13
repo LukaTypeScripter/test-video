@@ -72,6 +72,13 @@ class FileMetadata(BaseModel):
     size_bytes: Annotated[int, Field(alias="sizeBytes")]
 
 
+class LayoutFile(RootModel[str]):
+    root: Annotated[str, Field(pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")]
+    """
+    A file name inside the job's output folder. No directories.
+    """
+
+
 class MediaExpectations(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -157,6 +164,55 @@ class OrbitGridParams(BaseModel):
     max_radius: Annotated[float, Field(alias="maxRadius", gt=0.0, le=10.0)]
 
 
+class RacePeg(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    x: float
+    y: float
+    radius: Annotated[float, Field(gt=0.0)]
+
+
+class RaceSegment(BaseModel):
+    """
+    A wall, ramp or gate: a capsule from (ax, ay) to (bx, by).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    ax: float
+    ay: float
+    bx: float
+    by: float
+    radius: Annotated[float, Field(gt=0.0)]
+
+
+class RaceSpinner(BaseModel):
+    """
+    A bar turning about its middle (x, y).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    x: float
+    y: float
+    half: Annotated[float, Field(gt=0.0)]
+    """
+    Half the bar's length.
+    """
+    radius: Annotated[float, Field(gt=0.0)]
+    phase: float
+    omega: float
+    """
+    Radians per second; the angle is phase + omega × the leg clock.
+    """
+
+
 class SortingMachineParams(BaseModel):
     """
     Shuffled chips that sort themselves through a sorting network, stage after faster stage, until a scanline sweeps the sorted stack and the chips scatter back to the opening shuffle.
@@ -219,6 +275,122 @@ class QaCheck(BaseModel):
     details: dict[str, float | str | bool]
 
 
+class RaceEntrant(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    code: Literal[
+        "AK",
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "FL",
+        "GA",
+        "HI",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MA",
+        "MD",
+        "ME",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NH",
+        "NJ",
+        "NM",
+        "NV",
+        "NY",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VA",
+        "VT",
+        "WA",
+        "WI",
+        "WV",
+        "WY",
+    ]
+    """
+    A US state by its USPS code.
+    """
+    name: Annotated[str, Field(min_length=1)]
+    color: Annotated[str, Field(pattern="^#[0-9A-F]{6}$")]
+    dark: Annotated[str, Field(pattern="^#[0-9A-F]{6}$")]
+
+
+class RaceLeg(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    index: Annotated[int, Field(ge=0)]
+    start_frame: Annotated[int, Field(alias="startFrame", ge=0)]
+    """
+    The course appears and the leg's marbles drop into the gate.
+    """
+    gate_frame: Annotated[int, Field(alias="gateFrame", ge=0)]
+    """
+    The gate opens; the leg clock is 0 here.
+    """
+    end_frame: Annotated[int, Field(alias="endFrame", ge=0)]
+    """
+    The last place that advances is taken; the rest are knocked out.
+    """
+    next_frame: Annotated[int, Field(alias="nextFrame", ge=0)]
+    """
+    The next leg, or the winner's moment, starts.
+    """
+    advance: Annotated[int, Field(ge=1)]
+    entrants: list[int]
+    """
+    Who races this leg, as indexes into entrants.
+    """
+    order: list[int]
+    """
+    Who advanced, in the order they crossed the line.
+    """
+    eliminated: list[int]
+    """
+    Who was knocked out, the closest to the line first.
+    """
+    time_up: Annotated[bool, Field(alias="timeUp")]
+    """
+    The leg ran out of time and how far each marble got decided the rest.
+    """
+    finish_y: Annotated[float, Field(alias="finishY")]
+    gate: list[RaceSegment]
+    segments: list[RaceSegment]
+    pegs: list[RacePeg]
+    spinners: list[RaceSpinner]
+    peg_hit_frames: Annotated[list[int], Field(alias="pegHitFrames")]
+    """
+    When a marble struck a peg; pairs with pegHitPegs.
+    """
+    peg_hit_pegs: Annotated[list[int], Field(alias="pegHitPegs")]
+
+
 class SoundDesign(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -256,6 +428,115 @@ class SoundEvent(BaseModel):
     pan: Annotated[float, Field(ge=-1.0, le=1.0)]
 
 
+class StatesRaceLayout(BaseModel):
+    """
+    Courses, roster and results of one states race.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    schema_version: Annotated[str, Field(alias="schemaVersion", pattern="^1\\.\\d+$")]
+    """
+    Contract version, major.minor. Readers refuse an unknown major version.
+    """
+    world_width: Annotated[float, Field(alias="worldWidth", gt=0.0)]
+    world_height: Annotated[float, Field(alias="worldHeight", gt=0.0)]
+    ball_radius: Annotated[float, Field(alias="ballRadius", gt=0.0)]
+    entrants: Annotated[list[RaceEntrant], Field(min_length=2)]
+    legs: Annotated[list[RaceLeg], Field(min_length=1)]
+    winner: Annotated[int, Field(ge=0)]
+    standings: list[int]
+    """
+    Final places, the winner first.
+    """
+    win_frame: Annotated[int, Field(alias="winFrame", ge=0)]
+    """
+    The winner crosses the last line.
+    """
+    reset_frame: Annotated[int, Field(alias="resetFrame", ge=0)]
+    """
+    The race starts resetting to the opening grid, so the loop closes.
+    """
+
+
+class StatesRaceParams(BaseModel):
+    """
+    An elimination marble race between US states: every leg drops the marbles through a new course of pegs, ramps and spinners, the first ones across the line advance and the rest are knocked out.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Literal["states-race"]
+    states: Annotated[
+        list[
+            Literal[
+                "AK",
+                "AL",
+                "AR",
+                "AZ",
+                "CA",
+                "CO",
+                "CT",
+                "DE",
+                "FL",
+                "GA",
+                "HI",
+                "IA",
+                "ID",
+                "IL",
+                "IN",
+                "KS",
+                "KY",
+                "LA",
+                "MA",
+                "MD",
+                "ME",
+                "MI",
+                "MN",
+                "MO",
+                "MS",
+                "MT",
+                "NC",
+                "ND",
+                "NE",
+                "NH",
+                "NJ",
+                "NM",
+                "NV",
+                "NY",
+                "OH",
+                "OK",
+                "OR",
+                "PA",
+                "RI",
+                "SC",
+                "SD",
+                "TN",
+                "TX",
+                "UT",
+                "VA",
+                "VT",
+                "WA",
+                "WI",
+                "WV",
+                "WY",
+            ]
+        ],
+        Field(max_length=50, min_length=2),
+    ]
+    """
+    The racing states, each at most once, in roster order.
+    """
+    legs: Annotated[int, Field(ge=1, le=12)]
+    """
+    Elimination legs; the last one leaves a single winner.
+    """
+
+
 class AudioSettings(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -285,6 +566,31 @@ class EventsFile(BaseModel):
     events: list[SoundEvent]
 
 
+class MediaQaResult(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    schema_version: Annotated[str, Field(alias="schemaVersion", pattern="^1\\.\\d+$")]
+    """
+    Contract version, major.minor. Readers refuse an unknown major version.
+    """
+    job_id: Annotated[
+        str, Field(alias="jobId", pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    ]
+    """
+    Identifier made of letters, digits, dot, dash and underscore.
+    """
+    render_path: Annotated[str, Field(alias="renderPath")]
+    checked_at: Annotated[str, Field(alias="checkedAt")]
+    """
+    ISO 8601 timestamp.
+    """
+    tools: dict[str, str]
+    file: FileMetadata | None
+    checks: list[QaCheck]
+
+
 class GeneratorJob(BaseModel):
     """
     A request to run one generator.
@@ -304,7 +610,9 @@ class GeneratorJob(BaseModel):
     """
     Identifier made of letters, digits, dot, dash and underscore.
     """
-    generator: OrbitGridParams | SortingMachineParams | EscapeRingsParams
+    generator: (
+        OrbitGridParams | SortingMachineParams | EscapeRingsParams | StatesRaceParams
+    )
     """
     Which generator to run, with its parameters.
     """
@@ -342,7 +650,9 @@ class GeneratorResult(BaseModel):
     """
     engine_version: Annotated[str, Field(alias="engineVersion", min_length=1)]
     config_hash: Annotated[str, Field(alias="configHash", pattern="^[0-9a-f]{64}$")]
-    generator: OrbitGridParams | SortingMachineParams | EscapeRingsParams
+    generator: (
+        OrbitGridParams | SortingMachineParams | EscapeRingsParams | StatesRaceParams
+    )
     """
     Which generator to run, with its parameters.
     """
@@ -363,31 +673,10 @@ class GeneratorResult(BaseModel):
     audio: AudioInfo
     loop_closure_error: Annotated[float, Field(alias="loopClosureError", ge=0.0)]
     warnings: list[str]
-
-
-class MediaQaResult(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        populate_by_name=True,
-    )
-    schema_version: Annotated[str, Field(alias="schemaVersion", pattern="^1\\.\\d+$")]
+    layout_file: Annotated[LayoutFile | None, Field(alias="layoutFile")] = None
     """
-    Contract version, major.minor. Readers refuse an unknown major version.
+    Static data some generators write besides the motion, such as a race course: JSON.
     """
-    job_id: Annotated[
-        str, Field(alias="jobId", pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-    ]
-    """
-    Identifier made of letters, digits, dot, dash and underscore.
-    """
-    render_path: Annotated[str, Field(alias="renderPath")]
-    checked_at: Annotated[str, Field(alias="checkedAt")]
-    """
-    ISO 8601 timestamp.
-    """
-    tools: dict[str, str]
-    file: FileMetadata | None
-    checks: list[QaCheck]
 
 
 class InvisibleLayerContracts(BaseModel):
@@ -404,6 +693,9 @@ class InvisibleLayerContracts(BaseModel):
         GeneratorResult | None, Field(alias="GeneratorResult")
     ] = None
     events_file: Annotated[EventsFile | None, Field(alias="EventsFile")] = None
+    states_race_layout: Annotated[
+        StatesRaceLayout | None, Field(alias="StatesRaceLayout")
+    ] = None
     media_qa_job: Annotated[MediaQaJob | None, Field(alias="MediaQaJob")] = None
     media_qa_result: Annotated[MediaQaResult | None, Field(alias="MediaQaResult")] = (
         None
