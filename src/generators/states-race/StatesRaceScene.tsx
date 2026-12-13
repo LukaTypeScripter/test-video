@@ -3,29 +3,37 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { useBrandFonts } from "../../brand/fonts.ts";
 import { colors, fonts } from "../../brand/tokens.ts";
-import { type RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
+import { type RaceGlass, type RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
 import { channelValue, type Motion } from "../../lib/motion.ts";
 import type { GeneratorSceneProps } from "../registry.ts";
 import {
   bounds,
   type Camera,
+  type CourseHits,
   camera,
+  courseHits,
   flashAt,
   GOLD,
+  glassAt,
   hash01,
   hexToRgb,
+  leaderCallAt,
+  legAt,
   legColor,
-  pegHits,
   type Rgb,
   rgba,
   shade,
+  sparksAt,
+  toFrame,
   toPixel,
 } from "./geometry.ts";
 import { flagCrop, useFlags } from "./flags.ts";
 import { Overlays } from "./Overlays.tsx";
 
-const CHANNELS = ["x", "y", "roll", "scale", "state", "glow", "place"] as const;
-const SCENE_CHANNELS = ["leg", "build", "gate", "clock", "qualified", "title", "results", "banner", "zoom", "flash", "shake"] as const;
+const CHANNELS = ["x", "y", "roll", "scale", "state", "glow", "place", "rank"] as const;
+const SCENE_CHANNELS = ["leg", "build", "gate", "clock", "qualified", "title", "results", "banner", "zoom", "flash", "shake", "cam"] as const;
+const RACING = 0;
+const DANGER_RGB: Rgb = [255, 90, 110];
 const OUT = 2;
 const GONE = 3;
 const TRAIL_FRAMES = 6;
@@ -97,13 +105,14 @@ function drawBackground(ctx: CanvasRenderingContext2D, width: number, height: nu
 function drawCourse(
   ctx: CanvasRenderingContext2D,
   leg: RaceLeg,
-  hits: Map<number, number[]>,
+  hits: CourseHits,
   cam: Camera,
   frame: number,
   build: number,
   gate: number,
   clock: number,
   finishFlash: number,
+  fps: number,
 ): void {
   if (build <= 0.001) return;
   const rgb = hexToRgb(legColor(leg.index));
@@ -127,7 +136,7 @@ function drawCourse(
   }
   // pegs, flashing white when struck
   leg.pegs.forEach((peg, i) => {
-    const flash = flashAt(hits.get(i), frame);
+    const flash = flashAt(hits.pegs.get(i), frame);
     const [px, py] = toPixel(cam, peg.x, peg.y);
     const r = peg.radius * s * ease;
     const halo = ctx.createRadialGradient(px, py, 0, px, py, r * (3.5 + 3 * flash));
@@ -174,6 +183,8 @@ function drawCourse(
     ctx.arc(hx, hy, sp.radius * s * 1.3, 0, 2 * Math.PI);
     ctx.fill();
   }
+  drawBumpers(ctx, leg, hits, cam, frame, ease);
+  drawGlass(ctx, leg, hits, cam, frame, ease, fps);
   // the gate: two doors that slide into the walls
   const b = bounds(leg);
   if (gate > 0.001) {
@@ -225,6 +236,299 @@ function drawCourse(
     ctx.fillStyle = flare;
     ctx.fillRect(x0, y0 - 60, x1 - x0, 120);
   }
+}
+
+/** Round bumpers: a neon ring round a bright core that swells and throws a shock ring when it kicks. */
+function drawBumpers(ctx: CanvasRenderingContext2D, leg: RaceLeg, hits: CourseHits, cam: Camera, frame: number, ease: number): void {
+  const rgb = shade(hexToRgb(legColor(leg.index + 1)), 0.15);
+  const s = cam.scale * cam.zoom;
+  leg.bumpers.forEach((b, i) => {
+    const kick = flashAt(hits.bumpers.get(i), frame, 5);
+    const [px, py] = toPixel(cam, b.x, b.y);
+    const r = b.radius * s * ease * (1 + 0.22 * kick);
+    const halo = ctx.createRadialGradient(px, py, 0.6 * r, px, py, r * (2.4 + 1.5 * kick));
+    halo.addColorStop(0, rgba(rgb, 0.45 + 0.4 * kick));
+    halo.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(px, py, r * (2.4 + 1.5 * kick), 0, 2 * Math.PI);
+    ctx.fill();
+    neon(ctx, () => ctx.arc(px, py, 0.82 * r, 0, 2 * Math.PI), rgb, 0.2 * r, ease, kick);
+    const core = ctx.createRadialGradient(px - 0.25 * r, py - 0.3 * r, 0, px, py, 0.62 * r);
+    core.addColorStop(0, rgba([255, 255, 255], (0.75 + 0.25 * kick) * ease));
+    core.addColorStop(1, rgba(shade(rgb, 0.3), 0.55 * ease));
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(px, py, 0.62 * r, 0, 2 * Math.PI);
+    ctx.fill();
+    if (kick > 0.04) {
+      ctx.strokeStyle = rgba([255, 255, 255], 0.7 * kick);
+      ctx.lineWidth = 0.12 * r;
+      ctx.beginPath();
+      ctx.arc(px, py, r * (1.1 + 2.2 * (1 - kick)), 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+  });
+}
+
+/** A capsule's outline as a path: for filling and clipping glass. */
+function capsulePath(ctx: CanvasRenderingContext2D, ax: number, ay: number, bx: number, by: number, r: number): void {
+  const angle = Math.atan2(by - ay, bx - ax);
+  ctx.beginPath();
+  ctx.arc(ax, ay, r, angle + Math.PI / 2, angle + (3 * Math.PI) / 2);
+  ctx.arc(bx, by, r, angle - Math.PI / 2, angle + Math.PI / 2);
+  ctx.closePath();
+}
+
+/** Glass bars: pale and see-through, cracking where they are hit, then bursting into falling shards. */
+function drawGlass(ctx: CanvasRenderingContext2D, leg: RaceLeg, hits: CourseHits, cam: Camera, frame: number, ease: number, fps: number): void {
+  const s = cam.scale * cam.zoom;
+  const ice: Rgb = [178, 232, 255];
+  leg.glass.forEach((g, i) => {
+    const { cracks, brokenFor } = glassAt(leg, hits, i, frame);
+    const [ax, ay] = toPixel(cam, g.ax, g.ay);
+    const [bx, by] = toPixel(cam, g.bx, g.by);
+    const r = g.radius * s;
+    if (brokenFor >= 0) {
+      drawShards(ctx, g, i, cam, brokenFor, fps);
+      return;
+    }
+    const ring = flashAt(hits.glass.get(i), frame, 3);
+    neon(
+      ctx,
+      () => {
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      },
+      [120, 200, 255],
+      1.6 * r,
+      0.55 * ease,
+      ring,
+    );
+    ctx.globalCompositeOperation = "source-over";
+    capsulePath(ctx, ax, ay, bx, by, r);
+    const body = ctx.createLinearGradient(ax, ay - r, ax, ay + r);
+    body.addColorStop(0, rgba([235, 250, 255], (0.6 + 0.3 * ring) * ease));
+    body.addColorStop(0.5, rgba(ice, (0.38 + 0.3 * ring) * ease));
+    body.addColorStop(1, rgba([120, 190, 240], (0.5 + 0.3 * ring) * ease));
+    ctx.fillStyle = body;
+    ctx.fill();
+    ctx.strokeStyle = rgba([226, 246, 255], (0.7 + 0.3 * ring) * ease);
+    ctx.lineWidth = Math.max(1.5, 0.16 * r);
+    ctx.stroke();
+    // a sheen along the top edge
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const nx = -(by - ay) / len;
+    const ny = (bx - ax) / len;
+    ctx.strokeStyle = rgba([255, 255, 255], 0.55 * ease);
+    ctx.lineWidth = Math.max(1, 0.12 * r);
+    ctx.beginPath();
+    ctx.moveTo(ax - 0.45 * r * nx + 0.2 * (bx - ax), ay - 0.45 * r * ny + 0.2 * (by - ay));
+    ctx.lineTo(ax - 0.45 * r * nx + 0.75 * (bx - ax), ay - 0.45 * r * ny + 0.75 * (by - ay));
+    ctx.stroke();
+    // cracks: a jagged star at each hit, more of them the more it has taken
+    if (cracks > 0) {
+      ctx.save();
+      capsulePath(ctx, ax, ay, bx, by, r);
+      ctx.clip();
+      ctx.strokeStyle = rgba([255, 255, 255], 0.85 * ease);
+      ctx.lineWidth = Math.max(1, 0.1 * r);
+      const ux = (bx - ax) / len;
+      const uy = (by - ay) / len;
+      for (let c = 0; c < Math.min(cracks, 10); c++) {
+        const along = len * (0.08 + 0.84 * hash01(i, c, 7));
+        const cx = ax + ux * along;
+        const cy = ay + uy * along;
+        for (let ray = 0; ray < 4; ray++) {
+          const a = (ray / 4) * 2 * Math.PI + hash01(i, c * 4 + ray, 8) * 1.2;
+          const reach = r * (1.2 + 2.4 * hash01(i, c * 4 + ray, 9));
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          const kink = 0.5 + 0.3 * (hash01(i, c * 4 + ray, 10) - 0.5);
+          ctx.lineTo(cx + Math.cos(a + 0.3) * reach * kink, cy + Math.sin(a + 0.3) * reach * kink);
+          ctx.lineTo(cx + Math.cos(a) * reach, cy + Math.sin(a) * reach);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "lighter";
+  });
+}
+
+const SHARD_LIFE = 42;
+
+/** A glass bar's shards, `age` frames after it shattered: thrown out, spinning, falling, fading. */
+function drawShards(ctx: CanvasRenderingContext2D, g: RaceGlass, bar: number, cam: Camera, age: number, fps: number): void {
+  if (age >= SHARD_LIFE) return;
+  const s = cam.scale * cam.zoom;
+  const len = Math.hypot(g.bx - g.ax, g.by - g.ay);
+  const count = Math.min(30, Math.max(8, Math.round(len / 0.1)));
+  const t = age / fps;
+  const life = 1 - age / SHARD_LIFE;
+  ctx.globalCompositeOperation = "source-over";
+  for (let k = 0; k < count; k++) {
+    const along = (k + hash01(bar, k, 11)) / count;
+    const x0 = g.ax + (g.bx - g.ax) * along;
+    const y0 = g.ay + (g.by - g.ay) * along;
+    const vx = 3.2 * (hash01(bar, k, 12) - 0.5);
+    const vy = -2.2 * hash01(bar, k, 13);
+    const [px, py] = toPixel(cam, x0 + vx * t, y0 + vy * t + 0.5 * 11 * t * t);
+    const size = (0.05 + 0.08 * hash01(bar, k, 14)) * s;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(hash01(bar, k, 15) * 6 + t * 9 * (hash01(bar, k, 16) - 0.5));
+    ctx.beginPath();
+    ctx.moveTo(-size, -0.5 * size);
+    ctx.lineTo(size, -0.2 * size);
+    ctx.lineTo(-0.2 * size, 0.8 * size);
+    ctx.closePath();
+    ctx.fillStyle = rgba([196, 238, 255], 0.55 * life);
+    ctx.fill();
+    ctx.strokeStyle = rgba([255, 255, 255], 0.9 * life);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (age < 8) {
+    // the burst of light where it broke
+    const [ax, ay] = toPixel(cam, g.ax, g.ay);
+    const [bx, by] = toPixel(cam, g.bx, g.by);
+    ctx.globalCompositeOperation = "lighter";
+    const k = 1 - age / 8;
+    neon(
+      ctx,
+      () => {
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      },
+      [200, 240, 255],
+      g.radius * s * (2 + 4 * (1 - k)),
+      k,
+      k,
+    );
+  }
+  ctx.globalCompositeOperation = "lighter";
+}
+
+const SPARK_LIFE = 12;
+
+/** Sparks and an impact ring at every hard hit. */
+function drawSparks(ctx: CanvasRenderingContext2D, leg: RaceLeg, cam: Camera, frame: number, tint: Rgb): void {
+  const s = cam.scale * cam.zoom;
+  ctx.lineCap = "round";
+  for (const { index, age } of sparksAt(leg, frame, SPARK_LIFE)) {
+    const power = leg.sparkPower[index] as number;
+    const [px, py] = toPixel(cam, leg.sparkX[index] as number, leg.sparkY[index] as number);
+    const u = age / SPARK_LIFE;
+    const fade = (1 - u) * power;
+    const reach = (0.18 + 0.3 * power) * s * Math.sqrt(u + 0.08);
+    for (let k = 0; k < 7; k++) {
+      const a = (2 * Math.PI * k) / 7 + hash01(index, k, 17) * 0.8;
+      const far = reach * (0.7 + 0.6 * hash01(index, k, 18));
+      ctx.strokeStyle = rgba([255, 236, 170], 0.95 * fade);
+      ctx.lineWidth = Math.max(1, 0.025 * s * (1 - u));
+      ctx.beginPath();
+      ctx.moveTo(px + Math.cos(a) * far * 0.45, py + Math.sin(a) * far * 0.45);
+      ctx.lineTo(px + Math.cos(a) * far, py + Math.sin(a) * far);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(shade(tint, 0.5), 0.6 * fade);
+    ctx.lineWidth = Math.max(1, 0.03 * s * (1 - u));
+    ctx.beginPath();
+    ctx.arc(px, py, (0.06 + 0.32 * u) * s * (0.6 + 0.4 * power), 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+}
+
+/** A gold crown over the marble in front. */
+function drawCrown(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, frame: number): void {
+  const gold = hexToRgb(GOLD);
+  const w = 1.4 * radius;
+  const h = 0.78 * radius;
+  const base = y - 1.08 * radius - 0.06 * radius * Math.sin(frame * 0.25);
+  ctx.globalCompositeOperation = "lighter";
+  const glow = ctx.createRadialGradient(x, base - h / 2, 0, x, base - h / 2, 1.2 * w);
+  glow.addColorStop(0, rgba(gold, 0.45));
+  glow.addColorStop(1, rgba(gold, 0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 1.2 * w, base - h / 2 - 1.2 * w, 2.4 * w, 2.4 * w);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, base);
+  ctx.lineTo(x - w / 2, base - 0.55 * h);
+  ctx.lineTo(x - w / 2 + 0.12 * w, base - h);
+  ctx.lineTo(x - 0.17 * w, base - 0.45 * h);
+  ctx.lineTo(x, base - 1.12 * h);
+  ctx.lineTo(x + 0.17 * w, base - 0.45 * h);
+  ctx.lineTo(x + w / 2 - 0.12 * w, base - h);
+  ctx.lineTo(x + w / 2, base - 0.55 * h);
+  ctx.lineTo(x + w / 2, base);
+  ctx.closePath();
+  const fill = ctx.createLinearGradient(0, base - h, 0, base);
+  fill.addColorStop(0, "#FFF1B8");
+  fill.addColorStop(1, GOLD);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = "#8A5A00";
+  ctx.lineWidth = Math.max(1.5, 0.06 * radius);
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.fillStyle = "#FF4F7B";
+  ctx.beginPath();
+  ctx.arc(x, base - 0.3 * h, 0.09 * w, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.globalCompositeOperation = "lighter";
+}
+
+const CALL_FRAMES = 36;
+
+/** "NEW LEADER" on a tag over the marble that just took the lead, popping in and fading. */
+function drawLeaderTag(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, age: number, minX: number, maxX: number): void {
+  const pop = Math.min(1, age / 4);
+  const out = Math.max(0, (age - (CALL_FRAMES - 8)) / 8);
+  const alpha = pop * (1 - out);
+  if (alpha <= 0.01) return;
+  const size = Math.max(30, 0.9 * radius);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.font = `700 ${Math.round(size)}px "${fonts.headline}"`;
+  const label = "NEW LEADER";
+  const w = ctx.measureText(label).width + 1.4 * size;
+  const h = 1.55 * size;
+  const cx = Math.min(Math.max(x, minX + w / 2), maxX - w / 2);
+  const cy = y - 2.45 * radius - 0.5 * h - (1 - pop) * 0.4 * h;
+  const k = 0.75 + 0.25 * pop + 0.12 * Math.sin(Math.PI * pop);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(k, k);
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = "rgba(255, 209, 102, 0.7)";
+  ctx.shadowBlur = 0.8 * size;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  ctx.fillStyle = "rgba(8, 13, 23, 0.88)";
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = Math.max(2, 0.12 * size);
+  ctx.strokeStyle = GOLD;
+  ctx.stroke();
+  ctx.fillStyle = GOLD;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 0, 0.06 * size);
+  ctx.restore();
+  ctx.globalCompositeOperation = "lighter";
+}
+
+/** A pulsing red ring on a marble outside the places that advance. */
+function drawDanger(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, frame: number): void {
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = rgba(DANGER_RGB, 0.55 + 0.3 * Math.sin(frame * 0.45));
+  ctx.lineWidth = Math.max(2, 0.13 * radius);
+  ctx.beginPath();
+  ctx.arc(x, y, 1.22 * radius, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.globalCompositeOperation = "lighter";
 }
 
 interface BallLook {
@@ -406,13 +710,13 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
   flags,
 }) => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { width, height, fps } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const looks = useMemo<BallLook[]>(
     () => layout.entrants.map((e) => ({ body: hexToRgb(e.color), dark: hexToRgb(e.dark), code: e.code, flag: flags.get(e.code) ?? null })),
     [layout, flags],
   );
-  const hits = useMemo(() => layout.legs.map(pegHits), [layout]);
+  const hits = useMemo(() => layout.legs.map(courseHits), [layout]);
 
   useLayoutEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -420,7 +724,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
     const value = (name: string) => channelValue(scene, frame, name);
     const legIndex = Math.round(value("leg"));
     const leg = layout.legs[legIndex] as RaceLeg;
-    const cam = camera(layout, width, value("zoom"), value("shake"), frame);
+    const cam = camera(layout, width, value("zoom"), value("shake"), frame, value("cam"));
     const tint = hexToRgb(legColor(legIndex));
     ctx.globalCompositeOperation = "source-over";
     drawBackground(ctx, width, height, cam, tint);
@@ -432,7 +736,18 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
         finishFlash = Math.max(finishFlash, Math.exp(-(k - 1) / 3));
       }
     }
-    drawCourse(ctx, leg, hits[legIndex] ?? new Map(), cam, frame, value("build"), value("gate"), value("clock"), finishFlash);
+    const legHits = hits[legIndex] ?? courseHits(leg);
+    drawCourse(ctx, leg, legHits, cam, frame, value("build"), value("gate"), value("clock"), finishFlash, fps);
+    drawSparks(ctx, leg, cam, frame, tint);
+    // the course fades out under its view band, so the Shorts caption area stays calm
+    const fadeTop = layout.viewBottom * cam.scale + 0.02 * height;
+    const fade = ctx.createLinearGradient(0, fadeTop, 0, fadeTop + 0.08 * height);
+    fade.addColorStop(0, "rgba(6, 10, 18, 0)");
+    fade.addColorStop(1, "rgba(6, 10, 18, 0.78)");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, fadeTop, width, height - fadeTop);
+    ctx.globalCompositeOperation = "lighter";
 
     const banner = value("banner");
     if (banner > 0.001) {
@@ -443,6 +758,9 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
     }
     const s = cam.scale * cam.zoom;
     const r = layout.ballRadius;
+    const raceLeg = layout.legs[legAt(layout, frame)] as RaceLeg;
+    const call = frame < raceLeg.endFrame ? leaderCallAt(raceLeg, frame, CALL_FRAMES) : null;
+    const course = bounds(leg);
     const order = layout.entrants.map((_, e) => e).sort((a, b) => (a === layout.winner ? 1 : b === layout.winner ? -1 : a - b));
     for (const e of order) {
       const look = looks[e] as BallLook;
@@ -491,15 +809,39 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
       let py: number;
       if (onStage) {
         // the stage is fixed to the frame, not the course: no zoom, no shake
-        px = x * cam.scale;
-        py = y * cam.scale;
+        [px, py] = toFrame(cam, x, y);
         drawRays(ctx, px, py, r * cam.scale * scale, frame, Math.min(1, (scale - 1.5) / 1.5));
       } else {
         [px, py] = toPixel(cam, x, y);
       }
       const radius = r * (onStage ? cam.scale : s) * scale;
       const knocked = state === OUT ? 1 : 0;
+      const rank = Math.round(channelValue(motion, frame, "rank", e));
+      const racing = state === RACING && scale > 0.9 && rank > 0;
+      const top = layout.viewTop * cam.scale;
+      if (racing && py < top - 0.5 * radius) {
+        // above the view: a small marker on the band's top edge, so no state is lost
+        const my = top + 0.9 * radius;
+        ctx.globalAlpha = 0.85;
+        drawMarble(ctx, look, px, my, 0.6 * radius, 0, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.beginPath();
+        ctx.moveTo(px, my - 1.05 * radius);
+        ctx.lineTo(px - 0.3 * radius, my - 0.72 * radius);
+        ctx.lineTo(px + 0.3 * radius, my - 0.72 * radius);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalCompositeOperation = "lighter";
+        continue;
+      }
+      if (racing && rank > leg.advance) drawDanger(ctx, px, py, radius, frame);
       drawMarble(ctx, look, px, py, radius, channelValue(motion, frame, "roll", e), channelValue(motion, frame, "glow", e), knocked);
+      if (racing && rank === 1) drawCrown(ctx, px, py, radius, frame);
+      if (racing && call?.entrant === e) {
+        drawLeaderTag(ctx, px, py, radius, call.age, toPixel(cam, course.left, 0)[0], toPixel(cam, course.right, 0)[0]);
+      }
     }
     if (frame >= layout.winFrame && frame < layout.resetFrame) {
       drawConfetti(ctx, width, height, frame - layout.winFrame, [hexToRgb(GOLD), ...looks.map((l) => l.body)]);
@@ -512,7 +854,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; 
       ctx.fillRect(0, 0, width, height);
     }
     ctx.globalCompositeOperation = "source-over";
-  }, [frame, width, height, layout, motion, scene, looks, hits]);
+  }, [frame, width, height, fps, layout, motion, scene, looks, hits]);
 
   return <canvas ref={canvasRef} width={width} height={height} style={{ position: "absolute", inset: 0 }} />;
 };

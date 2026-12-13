@@ -94,3 +94,11 @@ def test_swell_ends_on_its_event_and_wraps_before_the_start() -> None:
     after = np.abs(stem.samples[:, end + 240 : end + 4800]).max()
     assert after < 1e-6 < before
     assert np.abs(stem.samples[:, -4800:]).max() > 0  # the build-up wrapped to the loop's end
+
+
+@pytest.mark.parametrize("kind", ["pop", "shatter"])
+def test_bumper_pops_and_glass_shatters_sound_and_stay_in_range(kind: str) -> None:
+    stem = render([Event(frame=10.0, kind=kind, value=0.7, gain=0.8, pan=0.3)], loop=True)  # type: ignore[arg-type]
+    assert np.abs(stem.samples).max() > 0.0
+    assert np.isfinite(stem.samples).all()
+    assert stem.integrated_lufs is not None

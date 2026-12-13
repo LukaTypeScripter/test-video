@@ -827,6 +827,42 @@
       ],
       "additionalProperties": false
     },
+    "RaceGlass": {
+      "type": "object",
+      "properties": {
+        "ax": {
+          "type": "number"
+        },
+        "ay": {
+          "type": "number"
+        },
+        "bx": {
+          "type": "number"
+        },
+        "by": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Hard hits it takes before it shatters."
+        }
+      },
+      "required": [
+        "ax",
+        "ay",
+        "bx",
+        "by",
+        "radius",
+        "hp"
+      ],
+      "additionalProperties": false,
+      "description": "A glass bar, as a capsule: it cracks on hard hits and shatters."
+    },
     "RaceLeg": {
       "type": "object",
       "properties": {
@@ -922,6 +958,92 @@
           "items": {
             "type": "integer"
           }
+        },
+        "bumpers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RacePeg"
+          },
+          "description": "Round bumpers that kick marbles away."
+        },
+        "bumperHitFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a bumper kicked; pairs with bumperHitBumpers."
+        },
+        "bumperHitBumpers": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "glass": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceGlass"
+          }
+        },
+        "glassHitFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a glass bar cracked; pairs with glassHitBlocks."
+        },
+        "glassHitBlocks": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "glassBreakFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Per glass bar, the frame it shatters, or -1 if it holds."
+        },
+        "sparkFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Hard impacts, for sparks; pairs with sparkX, sparkY, sparkPower."
+        },
+        "sparkX": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "sparkY": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "sparkPower": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "0 to 1: how hard the impact was."
+        },
+        "leaderFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a new marble took the lead; pairs with leaderEntrants."
+        },
+        "leaderEntrants": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "The new leader, as an index into entrants."
         }
       },
       "required": [
@@ -941,7 +1063,20 @@
         "pegs",
         "spinners",
         "pegHitFrames",
-        "pegHitPegs"
+        "pegHitPegs",
+        "bumpers",
+        "bumperHitFrames",
+        "bumperHitBumpers",
+        "glass",
+        "glassHitFrames",
+        "glassHitBlocks",
+        "glassBreakFrames",
+        "sparkFrames",
+        "sparkX",
+        "sparkY",
+        "sparkPower",
+        "leaderFrames",
+        "leaderEntrants"
       ],
       "additionalProperties": false
     },
@@ -1132,9 +1267,11 @@
         "click",
         "tick",
         "chime",
-        "swell"
+        "swell",
+        "pop",
+        "shatter"
       ],
-      "description": "What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact."
+      "description": "What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact. pop: a bumper kicking an object away, pitched by value. shatter: glass breaking."
     },
     "SoundMaterial": {
       "type": "string",
@@ -1160,6 +1297,13 @@
         "worldHeight": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "viewTop": {
+          "type": "number",
+          "description": "The band of the frame the course shows in, in world units; the camera scrolls the course through it."
+        },
+        "viewBottom": {
+          "type": "number"
         },
         "ballRadius": {
           "type": "number",
@@ -1205,6 +1349,8 @@
         "schemaVersion",
         "worldWidth",
         "worldHeight",
+        "viewTop",
+        "viewBottom",
         "ballRadius",
         "entrants",
         "legs",

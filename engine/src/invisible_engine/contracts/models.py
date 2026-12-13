@@ -164,6 +164,26 @@ class OrbitGridParams(BaseModel):
     max_radius: Annotated[float, Field(alias="maxRadius", gt=0.0, le=10.0)]
 
 
+class RaceGlass(BaseModel):
+    """
+    A glass bar, as a capsule: it cracks on hard hits and shatters.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    ax: float
+    ay: float
+    bx: float
+    by: float
+    radius: Annotated[float, Field(gt=0.0)]
+    hp: Annotated[int, Field(ge=1)]
+    """
+    Hard hits it takes before it shatters.
+    """
+
+
 class RacePeg(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -389,6 +409,43 @@ class RaceLeg(BaseModel):
     When a marble struck a peg; pairs with pegHitPegs.
     """
     peg_hit_pegs: Annotated[list[int], Field(alias="pegHitPegs")]
+    bumpers: list[RacePeg]
+    """
+    Round bumpers that kick marbles away.
+    """
+    bumper_hit_frames: Annotated[list[int], Field(alias="bumperHitFrames")]
+    """
+    When a bumper kicked; pairs with bumperHitBumpers.
+    """
+    bumper_hit_bumpers: Annotated[list[int], Field(alias="bumperHitBumpers")]
+    glass: list[RaceGlass]
+    glass_hit_frames: Annotated[list[int], Field(alias="glassHitFrames")]
+    """
+    When a glass bar cracked; pairs with glassHitBlocks.
+    """
+    glass_hit_blocks: Annotated[list[int], Field(alias="glassHitBlocks")]
+    glass_break_frames: Annotated[list[int], Field(alias="glassBreakFrames")]
+    """
+    Per glass bar, the frame it shatters, or -1 if it holds.
+    """
+    spark_frames: Annotated[list[int], Field(alias="sparkFrames")]
+    """
+    Hard impacts, for sparks; pairs with sparkX, sparkY, sparkPower.
+    """
+    spark_x: Annotated[list[float], Field(alias="sparkX")]
+    spark_y: Annotated[list[float], Field(alias="sparkY")]
+    spark_power: Annotated[list[float], Field(alias="sparkPower")]
+    """
+    0 to 1: how hard the impact was.
+    """
+    leader_frames: Annotated[list[int], Field(alias="leaderFrames")]
+    """
+    When a new marble took the lead; pairs with leaderEntrants.
+    """
+    leader_entrants: Annotated[list[int], Field(alias="leaderEntrants")]
+    """
+    The new leader, as an index into entrants.
+    """
 
 
 class SoundDesign(BaseModel):
@@ -416,9 +473,9 @@ class SoundEvent(BaseModel):
     """
     When it happens; fractional frames place sounds to the sample.
     """
-    kind: Literal["click", "tick", "chime", "swell"]
+    kind: Literal["click", "tick", "chime", "swell", "pop", "shatter"]
     """
-    What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact.
+    What happened. tick: an object passed a point. chime: everything lined up. swell: tension that resolves on this frame. click: a plain contact. pop: a bumper kicking an object away, pitched by value. shatter: glass breaking.
     """
     value: Annotated[float, Field(ge=0.0, le=1.0)]
     """
@@ -443,6 +500,11 @@ class StatesRaceLayout(BaseModel):
     """
     world_width: Annotated[float, Field(alias="worldWidth", gt=0.0)]
     world_height: Annotated[float, Field(alias="worldHeight", gt=0.0)]
+    view_top: Annotated[float, Field(alias="viewTop")]
+    """
+    The band of the frame the course shows in, in world units; the camera scrolls the course through it.
+    """
+    view_bottom: Annotated[float, Field(alias="viewBottom")]
     ball_radius: Annotated[float, Field(alias="ballRadius", gt=0.0)]
     entrants: Annotated[list[RaceEntrant], Field(min_length=2)]
     legs: Annotated[list[RaceLeg], Field(min_length=1)]

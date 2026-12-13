@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 from functools import cache
 
 import numpy as np
@@ -162,3 +163,99 @@ def test_bad_rosters_and_durations_are_refused() -> None:
         sr.plan(["TX", "XX"], 1, timing(), 1080, 1920)
     with pytest.raises(ValueError, match="too short"):
         sr.plan(list(SIX), 3, timing(seconds=15), 1080, 1920)
+
+
+def test_racing_fills_most_of_the_short() -> None:
+    for codes, legs, seconds, seed in [(SIX, 3, 36, 11), (TEN, 4, 44, 2)]:
+        p = plan(codes, legs, seconds, seed)
+        assert sum(leg.run.end for leg in p.legs) / seconds > 0.6
+
+
+def test_glass_floors_hold_the_pack_and_shatter_before_anyone_finishes() -> None:
+    floors = 0
+    for codes, legs, seconds, seed in [(SIX, 3, 36, 11), (TEN, 4, 44, 2)]:
+        for leg in plan(codes, legs, seconds, seed).legs:
+            first = min(float(leg.run.finish[j]) for j in leg.run.order)
+            for g in leg.course.floors:
+                floors += 1
+                assert g in leg.run.breaks, "a glass floor never broke"
+                assert leg.run.breaks[g] < first
+                cracks = [h for h in leg.run.hits if h.kind == "glass" and h.index == g]
+                assert cracks and min(h.time for h in cracks) < leg.run.breaks[g]
+    assert floors > 0
+
+
+def test_bumpers_throw_marbles_off() -> None:
+    p = plan()
+    speeds = []
+    for leg in p.legs:
+        for h in leg.run.hits:
+            f = int(np.ceil(h.time * FPS))
+            if h.kind == "bumper" and h.time < leg.run.end and f + 1 < len(leg.run.xs):
+                dx = leg.run.xs[f + 1, h.ball] - leg.run.xs[f, h.ball]
+                dy = leg.run.ys[f + 1, h.ball] - leg.run.ys[f, h.ball]
+                speeds.append(float(np.hypot(dx, dy)) * FPS)
+    assert len(speeds) > 10
+    assert np.median(speeds) > 0.3 * sr.KICK_SPEED
+
+
+def test_live_places_and_lead_calls() -> None:
+    p = plan()
+    calls = 0
+    for leg in p.legs:
+        n = len(leg.entrants)
+        assert (np.sort(leg.places, axis=1) == np.arange(1, n + 1)).all()
+        times = [t for t, _ in leg.leads]
+        assert all(t >= sr.LEAD_FIRST_S for t in times)
+        assert all(b - a >= sr.LEAD_GAP_S for a, b in itertools.pairwise(times))
+        assert all(t < leg.run.end - 0.3 for t in times)
+        for t, j in leg.leads:
+            assert leg.places[round(t * FPS), j] == 1
+        for j in leg.run.order:  # across the line, a marble keeps its place
+            f = min(int(np.ceil(leg.run.finish[j] * FPS)), len(leg.places) - 1)
+            assert leg.places[f, j] == leg.run.order.index(j) + 1
+        calls += len(leg.leads)
+    assert calls > 0
+
+
+def test_the_camera_follows_the_front_down_the_course() -> None:
+    p = plan()
+    box = p.box
+    assert box.finish > box.view_bottom  # the course is taller than the view
+    for leg in p.legs:
+        assert (leg.cams >= 0).all() and (leg.cams <= box.max_cam + 1e-9).all()
+        assert leg.cams[0] < 0.05
+        end = min(round(leg.run.end * FPS), len(leg.cams) - 1)
+        # the deciding crossing is filmed at the line; then the camera eases back to the knockouts
+        assert leg.cams[end - 1] == pytest.approx(box.max_cam, abs=0.3)
+        for f in range(0, end, 3):
+            racing = [j for j in range(len(leg.entrants)) if not leg.run.finish[j] <= f / FPS]
+            front = max(leg.run.ys[f, j] for j in racing)
+            assert front - leg.cams[f] < box.view_bottom + 1.0  # the front stays on screen
+
+
+def test_sparks_and_event_lists_pair_up() -> None:
+    p = plan()
+    layout = make().layout
+    assert isinstance(layout, StatesRaceLayout)
+    for leg, laid in zip(p.legs, layout.legs, strict=True):
+        assert len(laid.bumper_hit_frames) == len(laid.bumper_hit_bumpers)
+        assert len(laid.glass_hit_frames) == len(laid.glass_hit_blocks)
+        assert len(laid.glass_break_frames) == len(laid.glass)
+        assert len(laid.leader_frames) == len(laid.leader_entrants) == len(leg.leads)
+        assert set(laid.leader_entrants) <= set(laid.entrants)
+        n = len(laid.spark_frames)
+        assert len(laid.spark_x) == len(laid.spark_y) == len(laid.spark_power) == n
+        assert all(0 < pw <= 1 for pw in laid.spark_power)
+        per_frame = np.bincount(laid.spark_frames) if n else np.zeros(1)
+        assert per_frame.max() <= 4
+        assert all(laid.gate_frame <= f <= laid.end_frame + 1 for f in laid.spark_frames)
+    assert layout.view_top < layout.view_bottom
+
+
+def test_new_sounds_follow_the_course() -> None:
+    p = plan()
+    kinds = {e.kind for e in p.events}
+    assert {"pop", "shatter"} <= kinds
+    breaks = sum(len(leg.run.breaks) for leg in p.legs)
+    assert sum(1 for e in p.events if e.kind == "shatter") == breaks

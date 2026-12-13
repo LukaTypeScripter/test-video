@@ -4,7 +4,7 @@ import { colors, fonts } from "../../brand/tokens.ts";
 import type { RaceEntrant, RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
 import { channelValue, type Motion } from "../../lib/motion.ts";
 import { flagCrop, flagUrl } from "./flags.ts";
-import { GOLD, legAt, legColor, rosterAt, type RosterStatus } from "./geometry.ts";
+import { GOLD, legAt, legColor, resultsLegAt, rosterAt, type RosterStatus } from "./geometry.ts";
 
 type Flags = Map<string, HTMLImageElement>;
 
@@ -230,7 +230,7 @@ const Results: React.FC<{ layout: StatesRaceLayout; scene: Motion; flags: Flags 
   const unit = Math.min(width, height);
   const shown = channelValue(scene, frame, "results");
   if (shown <= 0.001) return null;
-  const leg = layout.legs[legAt(layout, frame)] as RaceLeg;
+  const leg = layout.legs[resultsLegAt(layout, frame)] as RaceLeg;
   const row = (ids: number[], color: string) => (
     <div style={{ display: "flex", gap: 0.03 * unit, justifyContent: "center", flexWrap: "wrap", marginTop: 0.012 * unit }}>
       {ids.map((e) => {
@@ -316,6 +316,20 @@ const Winner: React.FC<{ layout: StatesRaceLayout; scene: Motion }> = ({ layout,
               </div>
             );
           })}
+        </div>
+      </div>
+      <div style={{ position: "absolute", top: 0.73 * height, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+        <div
+          style={{
+            padding: `${0.014 * unit}px ${0.04 * unit}px`,
+            borderRadius: 0.05 * unit,
+            background: GOLD,
+            transform: `scale(${1 + 0.04 * Math.sin(frame * 0.3)})`,
+          }}
+        >
+          <Label size={0.04 * unit} color={colors.midnight} spacing="0.08em">
+            COMMENT YOUR STATE
+          </Label>
         </div>
       </div>
     </AbsoluteFill>

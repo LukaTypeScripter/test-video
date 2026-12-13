@@ -18,7 +18,7 @@ from invisible_engine.audio import loudness, master, reverb, voices
 from invisible_engine.audio.scale import Key
 from invisible_engine.audio.voices import MaterialName
 
-EventKind = Literal["click", "tick", "chime", "swell"]
+EventKind = Literal["click", "tick", "chime", "swell", "pop", "shatter"]
 SILENCE_DBFS = -120.0
 SWELL_SECONDS = 2.6
 
@@ -67,6 +67,10 @@ def _voice(
         return voices.click(sample_rate, rng, brightness=event.value)
     if event.kind == "swell":
         return voices.swell(SWELL_SECONDS, sample_rate, rng, design.key.base_hz)
+    if event.kind == "pop":
+        return voices.pop(design.key.note_hz(event.value) * detune, sample_rate, rng)
+    if event.kind == "shatter":
+        return voices.shatter(sample_rate, rng, brightness=event.value)
     return _chord(design, sample_rate, rng)
 
 

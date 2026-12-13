@@ -38,7 +38,9 @@ export interface Camera {
   /** Pixels per world unit before the zoom. */
   scale: number;
   zoom: number;
-  /** The world point the zoom is centred on, and where it sits on the frame. */
+  /** How far down the course the camera has scrolled, in world units. */
+  scroll: number;
+  /** The frame point the zoom is centred on, in world units at scroll 0. */
   focusX: number;
   focusY: number;
   shakeX: number;
@@ -59,35 +61,97 @@ export function bounds(leg: RaceLeg): CourseBounds {
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), finish: leg.finishY };
 }
 
-export function camera(layout: StatesRaceLayout, width: number, zoom: number, shake: number, frame: number): Camera {
-  const leg = layout.legs[0] as RaceLeg;
-  const b = bounds(leg);
+/**
+ * The camera for one frame. The course is taller than the frame: `scroll` moves it up through the
+ * view band (viewTop to viewBottom), and the push-in zooms about a point low in that band.
+ */
+export function camera(layout: StatesRaceLayout, width: number, zoom: number, shake: number, frame: number, scroll = 0): Camera {
+  const b = bounds(layout.legs[0] as RaceLeg);
   const amplitude = 0.09 * shake;
   return {
     scale: width / layout.worldWidth,
     zoom,
+    scroll,
     focusX: (b.left + b.right) / 2,
-    focusY: (b.top + b.finish) / 2 + 0.15 * (b.finish - b.top),
+    focusY: layout.viewTop + 0.65 * (layout.viewBottom - layout.viewTop),
     shakeX: amplitude * Math.sin(frame * 2.7),
     shakeY: amplitude * Math.cos(frame * 3.4),
   };
 }
 
+/** A course point (world units) to pixels on the frame. */
 export function toPixel(c: Camera, x: number, y: number): [number, number] {
   const s = c.scale * c.zoom;
-  return [c.focusX * c.scale + (x - c.focusX + c.shakeX) * s, c.focusY * c.scale + (y - c.focusY + c.shakeY) * s];
+  return [c.focusX * c.scale + (x - c.focusX + c.shakeX) * s, c.focusY * c.scale + (y - c.scroll - c.focusY + c.shakeY) * s];
+}
+
+/** A course point to pixels without the zoom or shake: for what is fixed to the frame, like the stage. */
+export function toFrame(c: Camera, x: number, y: number): [number, number] {
+  return [x * c.scale, (y - c.scroll) * c.scale];
+}
+
+/** Event frames grouped by what they happened to: frames[i] pairs with ids[i]. */
+export function framesBy(frames: number[], ids: number[]): Map<number, number[]> {
+  const hits = new Map<number, number[]>();
+  frames.forEach((frame, i) => {
+    const id = ids[i] as number;
+    const list = hits.get(id) ?? [];
+    list.push(frame);
+    hits.set(id, list);
+  });
+  return hits;
 }
 
 /** The frames each peg was struck on, per leg: for the flash. */
 export function pegHits(leg: RaceLeg): Map<number, number[]> {
-  const hits = new Map<number, number[]>();
-  leg.pegHitFrames.forEach((frame, i) => {
-    const peg = leg.pegHitPegs[i] as number;
-    const list = hits.get(peg) ?? [];
-    list.push(frame);
-    hits.set(peg, list);
+  return framesBy(leg.pegHitFrames, leg.pegHitPegs);
+}
+
+export interface CourseHits {
+  pegs: Map<number, number[]>;
+  bumpers: Map<number, number[]>;
+  glass: Map<number, number[]>;
+}
+
+export function courseHits(leg: RaceLeg): CourseHits {
+  return {
+    pegs: pegHits(leg),
+    bumpers: framesBy(leg.bumperHitFrames, leg.bumperHitBumpers),
+    glass: framesBy(leg.glassHitFrames, leg.glassHitBlocks),
+  };
+}
+
+export interface GlassState {
+  /** How many cracking hits it has taken by this frame. */
+  cracks: number;
+  /** Frames since it shattered, or -1 while it holds. */
+  brokenFor: number;
+}
+
+export function glassAt(leg: RaceLeg, hits: CourseHits, bar: number, frame: number): GlassState {
+  const cracks = (hits.glass.get(bar) ?? []).filter((f) => f <= frame).length;
+  const at = leg.glassBreakFrames[bar] ?? -1;
+  return { cracks, brokenFor: at >= 0 && frame >= at ? frame - at : -1 };
+}
+
+/** The newest lead change at or before `frame`, within `life` frames: for the callout. */
+export function leaderCallAt(leg: RaceLeg, frame: number, life: number): { entrant: number; age: number } | null {
+  let best = -1;
+  for (let i = 0; i < leg.leaderFrames.length; i++) {
+    const age = frame - (leg.leaderFrames[i] as number);
+    if (age >= 0 && age < life && (best < 0 || age < frame - (leg.leaderFrames[best] as number))) best = i;
+  }
+  return best < 0 ? null : { entrant: leg.leaderEntrants[best] as number, age: frame - (leg.leaderFrames[best] as number) };
+}
+
+/** The sparks alive on `frame`: indexes into the leg's spark arrays, with their age in frames. */
+export function sparksAt(leg: RaceLeg, frame: number, life: number): { index: number; age: number }[] {
+  const out: { index: number; age: number }[] = [];
+  leg.sparkFrames.forEach((f, i) => {
+    const age = frame - f;
+    if (age >= 0 && age < life) out.push({ index: i, age });
   });
-  return hits;
+  return out;
 }
 
 /** How bright a peg is from its latest strike at or before `frame`: 1 on the strike, fading. */
@@ -99,6 +163,15 @@ export function flashAt(frames: number[] | undefined, frame: number, tauFrames =
   }
   const age = frame - latest;
   return age < 6 * tauFrames ? Math.exp(-age / tauFrames) : 0;
+}
+
+/** The leg whose results card is up at `frame`: the latest one that has ended (the card stays over the next course a moment). */
+export function resultsLegAt(layout: StatesRaceLayout, frame: number): number {
+  let k = 0;
+  layout.legs.forEach((leg, i) => {
+    if (frame >= leg.endFrame) k = i;
+  });
+  return k;
 }
 
 /** The leg on screen at `frame`: the last one whose course has appeared. */

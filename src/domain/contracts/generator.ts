@@ -137,12 +137,13 @@ export const MotionManifest = z
   });
 
 export const SoundEventKind = z
-  .enum(["click", "tick", "chime", "swell"])
+  .enum(["click", "tick", "chime", "swell", "pop", "shatter"])
   .meta({
     id: "SoundEventKind",
     description:
       "What happened. tick: an object passed a point. chime: everything lined up. " +
-      "swell: tension that resolves on this frame. click: a plain contact.",
+      "swell: tension that resolves on this frame. click: a plain contact. " +
+      "pop: a bumper kicking an object away, pitched by value. shatter: glass breaking.",
   });
 
 export const SoundEvent = z
@@ -227,6 +228,17 @@ export const RaceSpinner = z
   })
   .meta({ id: "RaceSpinner", description: "A bar turning about its middle (x, y)." });
 
+export const RaceGlass = z
+  .strictObject({
+    ax: z.number(),
+    ay: z.number(),
+    bx: z.number(),
+    by: z.number(),
+    radius: z.number().positive(),
+    hp: z.int().min(1).describe("Hard hits it takes before it shatters."),
+  })
+  .meta({ id: "RaceGlass", description: "A glass bar, as a capsule: it cracks on hard hits and shatters." });
+
 export const RaceEntrant = z
   .strictObject({ code: UsState, name: z.string().min(1), color: HexColor, dark: HexColor })
   .meta({ id: "RaceEntrant" });
@@ -250,6 +262,19 @@ export const RaceLeg = z
     spinners: z.array(RaceSpinner),
     pegHitFrames: z.array(z.int()).describe("When a marble struck a peg; pairs with pegHitPegs."),
     pegHitPegs: z.array(z.int()),
+    bumpers: z.array(RacePeg).describe("Round bumpers that kick marbles away."),
+    bumperHitFrames: z.array(z.int()).describe("When a bumper kicked; pairs with bumperHitBumpers."),
+    bumperHitBumpers: z.array(z.int()),
+    glass: z.array(RaceGlass),
+    glassHitFrames: z.array(z.int()).describe("When a glass bar cracked; pairs with glassHitBlocks."),
+    glassHitBlocks: z.array(z.int()),
+    glassBreakFrames: z.array(z.int()).describe("Per glass bar, the frame it shatters, or -1 if it holds."),
+    sparkFrames: z.array(z.int()).describe("Hard impacts, for sparks; pairs with sparkX, sparkY, sparkPower."),
+    sparkX: z.array(z.number()),
+    sparkY: z.array(z.number()),
+    sparkPower: z.array(z.number()).describe("0 to 1: how hard the impact was."),
+    leaderFrames: z.array(z.int()).describe("When a new marble took the lead; pairs with leaderEntrants."),
+    leaderEntrants: z.array(z.int()).describe("The new leader, as an index into entrants."),
   })
   .meta({ id: "RaceLeg" });
 
@@ -258,6 +283,8 @@ export const StatesRaceLayout = z
     schemaVersion: SchemaVersion,
     worldWidth: z.number().positive(),
     worldHeight: z.number().positive(),
+    viewTop: z.number().describe("The band of the frame the course shows in, in world units; the camera scrolls the course through it."),
+    viewBottom: z.number(),
     ballRadius: z.number().positive(),
     entrants: z.array(RaceEntrant).min(2),
     legs: z.array(RaceLeg).min(1),
@@ -277,4 +304,5 @@ export type SoundDesign = z.infer<typeof SoundDesign>;
 export type MusicalKey = z.infer<typeof MusicalKey>;
 export type StatesRaceLayout = z.infer<typeof StatesRaceLayout>;
 export type RaceLeg = z.infer<typeof RaceLeg>;
+export type RaceGlass = z.infer<typeof RaceGlass>;
 export type RaceEntrant = z.infer<typeof RaceEntrant>;

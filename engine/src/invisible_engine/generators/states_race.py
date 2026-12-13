@@ -1,8 +1,15 @@
 """States race: an elimination marble race between US states.
 
-Every state is a marble with its two-letter code. The race runs in legs. A leg drops the remaining
-marbles from a gate through a new course of pegs, ramps, spinners and a funnel; the first ones
-across the finish line advance and the rest are knocked out. The last leg leaves one winner.
+Every state is a marble wearing its flag. The race runs in legs. A leg drops the remaining marbles
+from a gate through a new course and a funnel; the first ones across the finish line advance and
+the rest are knocked out. The last leg leaves one winner.
+
+Courses are built to keep marbles interacting, which is what holds viewers: bumpers that kick
+marbles away, glass that cracks under hits and shatters (a glass floor holds the pack until it
+gives way), windmills that scoop, bottlenecks where the pack jostles and overtakes, pegs, ramps
+and knobs. The race keeps live positions: the leader wears a crown, a new leader is called out,
+and the places that would be knocked out are marked. A course is taller than the frame; the camera
+follows the front of the race and the fight for the last place that advances down it.
 
 The loop is shaped for Shorts:
 - hook: the opening frame shows every marble waiting at the gate under the question "which state
@@ -12,7 +19,8 @@ The loop is shaped for Shorts:
 - payoff: the winner crosses the line with the key's chord, then takes the stage;
 - release: the marbles drop back into the opening grid, so the loop closes on its first frame.
 
-Physics runs at a fixed step in world units, y down, origin at the frame's top left. Marbles are
+Physics runs at a fixed step in world units, y down, origin at the frame's top left with the camera
+at the top of the course. Marbles are
 discs; walls, ramps and the gate are capsules; pegs are discs; spinners are capsules turning about
 their middle. Each leg tries a few seeded courses and starting orders and keeps the one whose race
 fits its time best, with the closest finish. The same seed always gives the same race.
@@ -30,6 +38,7 @@ from numpy.typing import NDArray
 from invisible_engine.audio.mixer import SWELL_SECONDS, Event
 from invisible_engine.contracts import (
     RaceEntrant,
+    RaceGlass,
     RaceLeg,
     RacePeg,
     RaceSegment,
@@ -40,7 +49,7 @@ from invisible_engine.generators.base import GeneratorOutput, Timing
 
 FloatArray = NDArray[np.float64]
 
-CHANNELS = ["x", "y", "roll", "scale", "state", "glow", "place"]
+CHANNELS = ["x", "y", "roll", "scale", "state", "glow", "place", "rank"]
 SCENE_CHANNELS = [
     "leg",  # which course is drawn
     "build",  # 0 to 1: how much of the course is drawn in
@@ -53,6 +62,7 @@ SCENE_CHANNELS = [
     "zoom",
     "flash",
     "shake",
+    "cam",  # how far down the course the camera is, in world units
 ]
 
 # Marble states, as the scene draws them.
@@ -77,38 +87,63 @@ STATE_NAMES: dict[str, str] = {
 CODES = sorted(STATE_NAMES)
 
 # Physics, in world units (the frame is 9 wide in portrait, 16 in landscape) and seconds.
-GRAVITY = 14.0
+GRAVITY = 11.0  # a little floaty, so viewers can follow their marble
 SUBSTEPS = 8  # physics steps per frame
 ITERATIONS = 2  # contact passes per step
-MAX_SPEED = 11.0
-RESTITUTION = {"wall": 0.25, "peg": 0.45, "spinner": 0.5, "ball": 0.5}
+MAX_SPEED = 10.0
+RESTITUTION = {
+    "wall": 0.25,
+    "peg": 0.45,
+    "spinner": 0.5,
+    "ball": 0.5,
+    "bumper": 0.6,
+    "glass": 0.3,
+}
 FRICTION = 0.002  # share of the sliding speed lost per step in contact
 HIT_SPEED = 1.2  # the slowest impact that sounds
+SPARK_SPEED = 2.5  # the slowest impact that throws sparks
 WALL_R = 0.06
 PEG_R = 0.075
 BUMP_R = 0.07  # a knob on a ramp
 SPIN_R = 0.07
+BUMPER_SCALE = 0.85  # a bumper's radius, as a share of the marble's
+MIN_BUMPER_R = 0.16
+KICK_SPEED = 4.5  # a bumper throws a marble hit on its side off at least this fast
+GLASS_R = 0.08
+GLASS_HP = 2  # hard hits a small glass bar takes
+BREAK_SPEED = 0.9  # the slowest hit that cracks glass
+GLASS_HOLD_S = 1.4  # a glass floor gives way this long after the first marble lands, if not before
 MAX_BALL_R = 0.28
 MIN_BALL_R = 0.13
+COURSE_LENGTH = 1.55  # the course's height, in views: the camera follows the race down it
+CAM_TAU_S = 0.3  # how quickly the camera catches up
 
-# The shape of the loop, in seconds. What is left goes to the races.
-INTRO_S = 2.0  # the question over the grid, before the first gate opens
-ENTER_S = 1.3  # a new course draws in and the marbles drop into its gate
-SWAP_OUT_S = 0.25  # the old course fading out
-SWAP_IN_S = 0.35  # the new course drawing in
+# Live positions
+LEAD_HOLD_S = 0.3  # a marble leads this long before the crown moves to it
+LEAD_FIRST_S = 1.2  # no lead change is called before this far into a race
+LEAD_GAP_S = 1.2  # between called lead changes
+RANK_SMOOTH = 9  # frames of progress averaged, so close places do not flicker
+
+# The shape of the loop, in seconds. What is left goes to the races: racing should fill most
+# of a Short, so the waits between legs are short.
+INTRO_S = 1.3  # the question over the grid, before the first gate opens
+ENTER_S = 0.8  # a new course draws in and the marbles drop into its gate
+SWAP_OUT_S = 0.2  # the old course fading out
+SWAP_IN_S = 0.3  # the new course drawing in
 POP_S = 0.3  # a marble appearing
-OUT_S = 0.6  # the knocked-out marbles bursting
-RESULTS_S = 0.7  # the shortest results banner
-WIN_S = 2.6  # the shortest winner's moment
-RESET_S = 1.1  # back to the opening grid
+OUT_S = 0.5  # the knocked-out marbles bursting
+RESULTS_S = 0.45  # between the knockout and the next course
+RESULTS_HOLD_S = 0.55  # the results card stays this long over the next course
+WIN_S = 2.5  # the shortest winner's moment
+RESET_S = 1.0  # back to the opening grid
 FADE_S = 0.45  # a marble across the line falling away
 GLOW_TAU_S = 0.1
 TENSION_S = 3.0
 ZOOM = 0.05
-CANDIDATES = 6  # courses and starting orders tried per leg
-FILL = (0.75, 0.95)  # the share of a leg's time its race should take
+CANDIDATES = 12  # courses and starting orders tried per leg
+FILL = (0.85, 0.97)  # the share of a leg's time its race should take
 MIN_RACE_S = 4.0  # the shortest time a leg's race may have
-MAX_RESULTS_EXTRA_S = 1.0  # spare time a results banner may take; the rest goes to the winner
+MAX_RESULTS_EXTRA_S = 0.4  # spare time between legs; the rest goes to the winner
 WIN_FALL_S = 0.6  # the winner falls away under the line before taking the stage
 STAGE = (0.5, 0.42)  # where the winner stands, as shares of the frame
 WIN_SCALE = 3.2
@@ -149,24 +184,38 @@ def advancing(count: int, legs: int) -> list[int]:
 
 @dataclass(frozen=True)
 class Box:
-    """The world and where the course sits in it."""
+    """The world and where the course sits in it.
+
+    The course is taller than the frame: the camera follows the race down it. World y is the
+    frame's y when the camera is at the top (cam 0); the view is the band of the frame the
+    course shows in, between the HUD above and the Shorts caption below."""
 
     width: float
     height: float
     left: float
     right: float
     top: float  # the gate box's ceiling
-    finish: float  # the finish line
+    finish: float  # the finish line, in world y
+    view_top: float  # the course's band on the frame
+    view_bottom: float
+
+    @property
+    def max_cam(self) -> float:
+        """The camera's lowest position: the finish line at the bottom of the view."""
+        return max(self.finish - self.view_bottom, 0.0)
 
 
 def box_for(width_px: int, height_px: int) -> Box:
     if height_px >= width_px:  # portrait: HUD above, clear of the Shorts buttons and caption
         w = 9.0
         h = w * height_px / width_px
-        return Box(w, h, 0.04 * w, 0.83 * w, 0.13 * h, 0.77 * h)
+        top, bottom = 0.13 * h, 0.77 * h
+        finish = top + COURSE_LENGTH * (bottom - top)
+        return Box(w, h, 0.04 * w, 0.83 * w, top, finish, top, bottom)
     w = 16.0
     h = w * height_px / width_px
-    return Box(w, h, 0.03 * w, 0.72 * w, 0.12 * h, 0.95 * h)  # roster panel on the right
+    top, bottom = 0.12 * h, 0.95 * h  # roster panel on the right
+    return Box(w, h, 0.03 * w, 0.72 * w, top, top + COURSE_LENGTH * (bottom - top), top, bottom)
 
 
 def ball_radius(count: int, box: Box) -> float:
@@ -178,6 +227,9 @@ class Course:
     caps: list[tuple[float, float, float, float, float]] = field(default_factory=list)
     pegs: list[tuple[float, float, float]] = field(default_factory=list)
     spinners: list[tuple[float, float, float, float, float, float]] = field(default_factory=list)
+    bumpers: list[tuple[float, float, float]] = field(default_factory=list)
+    glass: list[tuple[float, float, float, float, float, int]] = field(default_factory=list)
+    floors: set[int] = field(default_factory=set)  # glass that gives way under a waiting pack
     gate: list[tuple[float, float, float, float, float]] = field(default_factory=list)
     gate_y: float = 0.0
     finish: float = 0.0
@@ -223,7 +275,8 @@ def _zigzag(
     gap = 3.4 * r + 2 * WALL_R  # the opening at each ramp's low end
     span = box.right - box.left - gap
     clear = (3.0 if bumps else 2.8) * r + 2 * WALL_R  # between a ramp's low end and the next one
-    low, high = span * math.tan(math.radians(5)), span * math.tan(math.radians(15))
+    steepest = math.radians(10 if bumps else 8)
+    low, high = span * math.tan(steepest), span * math.tan(math.radians(16))
     while count > 1 and count * low + (count - 1) * clear > y1 - y0:
         count -= 1  # fewer ramps rather than ramps that run into the next section
     drop = float(np.clip((y1 - y0 - (count - 1) * clear) / count, low, high))
@@ -246,23 +299,105 @@ def _zigzag(
 
 
 def _spinners(
-    c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float, r: float
+    c: Course,
+    rng: np.random.Generator,
+    box: Box,
+    y0: float,
+    y1: float,
+    r: float,
+    cross: bool = False,
 ) -> None:
+    """Bars turning about their middles; crossed, they are windmills that scoop marbles.
+
+    Marbles come down the course along its walls, off the ramps' open ends, so windmills stand by
+    the walls: their arms pass closer to a wall than a marble is wide, and none slips by untouched.
+    A bumper between them kicks back what falls through the middle."""
     width = box.right - box.left
     count = 2 if width > 22 * r else 1
     lane = width / count
-    sweep = min(lane / 2 - 2.6 * r - WALL_R, (y1 - y0) / 2 - 0.2)
-    if sweep < 2.8 * r:
+    clearance = (1.5 if cross else 2.6) * r
+    sweep = min(lane / 2 - clearance - WALL_R, (y1 - y0) / 2 - 0.2)
+    if sweep < (2.2 if cross else 2.8) * r:
         return
     sign = 1.0 if rng.random() < 0.5 else -1.0
+    y = (y0 + y1) / 2
+    by_wall = WALL_R + clearance + sweep  # from a wall to a windmill's hub
     for k in range(count):
-        x = box.left + lane * (k + 0.5)
-        omega = sign * (-1) ** k * rng.uniform(1.8, 3.2)
-        c.spinners.append(
-            (x, (y0 + y1) / 2, sweep - SPIN_R, SPIN_R, rng.uniform(0, math.pi), omega)
-        )
-    if count == 2:  # a peg between them splits the stream
-        c.pegs.append((box.left + width / 2, (y0 + y1) / 2, PEG_R * 1.6))
+        if cross and count == 2:
+            x = box.left + by_wall if k == 0 else box.right - by_wall
+        else:
+            x = box.left + lane * (k + 0.5)
+        omega = sign * (-1) ** k * rng.uniform(1.8, 3.2) * (0.75 if cross else 1.0)
+        phase = rng.uniform(0, math.pi)
+        c.spinners.append((x, y, sweep - SPIN_R, SPIN_R, phase, omega))
+        if cross:
+            c.spinners.append((x, y, sweep - SPIN_R, SPIN_R, phase + math.pi / 2, omega))
+    if count == 2 and cross:  # a bumper between the windmills
+        radius = max(BUMPER_SCALE * r, MIN_BUMPER_R)
+        if width - 2 * (by_wall + sweep) > 2 * radius + 4.4 * r:
+            c.bumpers.append((box.left + width / 2, y, radius))
+    elif count == 2:  # a peg between them splits the stream
+        c.pegs.append((box.left + width / 2, y, PEG_R * 1.6))
+
+
+def _bumpers(c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float, r: float) -> None:
+    """Rows of round bumpers that kick marbles away, with room for a marble around each.
+
+    Marbles come down the course along its walls, so a ledge off each wall first turns them into
+    the field."""
+    width = box.right - box.left
+    reach = 0.2 * width
+    drop = reach * math.tan(math.radians(30))
+    if y1 - y0 > drop + 2 * max(BUMPER_SCALE * r, MIN_BUMPER_R) + 2.6 * r:
+        c.caps.append((box.left, y0, box.left + reach, y0 + drop, WALL_R))
+        c.caps.append((box.right, y0, box.right - reach, y0 + drop, WALL_R))
+        y0 += drop + 2.4 * r
+    radius = max(BUMPER_SCALE * r, MIN_BUMPER_R)
+    passage = 2.5 * r
+    dy = 2 * radius + 2.2 * r
+    edge = WALL_R + passage + radius  # from a wall to the nearest bumper's centre
+    span = box.right - box.left - 2 * edge
+    cols = max(2, int(span // (2 * radius + passage)) + 1)
+    dx = span / (cols - 1)  # the outer ones on their edges, the rest spread evenly
+    rows = max(1, int((y1 - y0) // dy))
+    top = y0 + (y1 - y0 - (rows - 1) * dy) / 2
+    middle = (box.left + box.right) / 2
+    placed = 0
+    for row in range(rows):
+        n = cols if row % 2 == 0 else cols - 1
+        start = middle - (n - 1) * dx / 2
+        for k in range(n):
+            if placed < 9:
+                c.bumpers.append((start + k * dx, top + row * dy, radius))
+                placed += 1
+
+
+def _glass(
+    c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float, r: float, count: int
+) -> None:
+    """A glass floor across the course that holds the pack until it shatters, and two small glass
+    bars above it that crack under hits."""
+    width = box.right - box.left
+    floor_y = y0 + 0.72 * (y1 - y0)
+    c.floors.add(len(c.glass))
+    c.glass.append((box.left, floor_y, box.right, floor_y, GLASS_R, max(GLASS_HP + 1, count + 1)))
+    upper, lower = y0 + 0.5 * r, floor_y - 2.8 * r - GLASS_R
+    if lower - upper < 0.3:
+        return
+    # small bars out from each wall, sloping down to the middle, where marbles come down the walls
+    reach = 0.34 * width
+    for side, wall in ((-1, box.left), (1, box.right)):
+        y = rng.uniform(upper, lower)
+        drop = reach * math.tan(math.radians(rng.uniform(15, 25)))
+        c.glass.append((wall, y, wall - side * reach, min(y + drop, lower), GLASS_R, GLASS_HP))
+
+
+def _neck(c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float, r: float) -> None:
+    """Walls closing in to a gap a little wider than one marble: the pack queues and jostles."""
+    gap = 3.0 * r
+    middle = (box.left + box.right) / 2 + rng.uniform(-0.12, 0.12) * (box.right - box.left)
+    c.caps.append((box.left, y0, middle - gap / 2 - WALL_R, y1, WALL_R))
+    c.caps.append((box.right, y0, middle + gap / 2 + WALL_R, y1, WALL_R))
 
 
 def _funnel(c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float, r: float) -> None:
@@ -272,16 +407,18 @@ def _funnel(c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float,
     c.caps.append((box.right, y0, middle + exit_width / 2, y1, WALL_R))
 
 
-# Every course has ramps, which set the pace; pegs, spinners and knobs make it lively.
+# Every course has something that reacts (bumpers, glass, windmills) and something that packs the
+# marbles together (a bottleneck or a glass floor), so they keep hitting each other; ramps and
+# knobs set the pace.
 VARIANTS: list[list[tuple[str, float]]] = [
-    [("pegs", 0.45), ("zigzag2", 0.55)],
-    [("spinners", 0.5), ("zigzag2", 0.5)],
-    [("zigzag2", 0.55), ("pegs", 0.45)],
-    [("zigzag3", 1.0)],
-    [("bumpy2", 1.0)],
-    [("spinners", 0.5), ("bumpy1", 0.5)],
-    [("pegs", 0.35), ("bumpy2", 0.65)],
-    [("bumpy3", 1.0)],
+    [("bumpers", 0.22), ("neck", 0.1), ("zigzag2", 0.3), ("glass", 0.2), ("bumpy1", 0.18)],
+    [("pegs", 0.18), ("glass", 0.22), ("zigzag2", 0.28), ("windmills", 0.17), ("neck", 0.15)],
+    [("windmills", 0.2), ("neck", 0.1), ("bumpy2", 0.3), ("bumpers", 0.2), ("zigzag1", 0.2)],
+    [("zigzag2", 0.3), ("glass", 0.25), ("bumpers", 0.25), ("neck", 0.2)],
+    [("glass", 0.22), ("pegs", 0.18), ("neck", 0.1), ("bumpers", 0.22), ("zigzag2", 0.28)],
+    [("bumpy2", 0.3), ("windmills", 0.2), ("glass", 0.25), ("zigzag1", 0.25)],
+    [("bumpers", 0.2), ("zigzag2", 0.3), ("windmills", 0.2), ("neck", 0.1), ("pegs", 0.2)],
+    [("neck", 0.1), ("bumpy2", 0.3), ("glass", 0.25), ("bumpers", 0.2), ("zigzag1", 0.15)],
 ]
 
 
@@ -314,6 +451,14 @@ def build_course(rng: np.random.Generator, box: Box, r: float, count: int, varia
             _pegs(c, rng, box, y, y1 - gap, r)
         elif name == "spinners":
             _spinners(c, rng, box, y, y1 - gap, r)
+        elif name == "windmills":
+            _spinners(c, rng, box, y, y1 - gap, r, cross=True)
+        elif name == "bumpers":
+            _bumpers(c, rng, box, y, y1 - gap, r)
+        elif name == "glass":
+            _glass(c, rng, box, y, y1 - gap, r, count)
+        elif name == "neck":
+            _neck(c, rng, box, y, y1 - gap, r)
         else:
             _zigzag(c, rng, box, y, y1 - gap, r, int(name[-1]), bumps=name.startswith("bumpy"))
         y = y1
@@ -342,10 +487,11 @@ def build_course(rng: np.random.Generator, box: Box, r: float, count: int, varia
 class Hit:
     time: float
     ball: int
-    kind: str  # "wall", "peg", "spinner" or "ball"
-    index: int  # the peg's index for pegs
+    kind: str  # "wall", "peg", "spinner", "ball", "bumper" or "glass"
+    index: int  # the peg's, bumper's or glass bar's index
     speed: float
-    x: float
+    x: float  # where the surfaces touched
+    y: float
 
 
 @dataclass
@@ -362,6 +508,7 @@ class LegRun:
     end: float  # leg clock time of the knockout
     time_up: bool
     hits: list[Hit]
+    breaks: dict[int, float]  # glass bar -> leg clock time it shattered
     end_pos: FloatArray  # (n, 2)
     end_roll: FloatArray  # (n,)
 
@@ -384,11 +531,14 @@ def _contact(
     rad: FloatArray,
     restitution: FloatArray,
     surface: FloatArray | None,
-) -> tuple[NDArray[np.int64], NDArray[np.int64], FloatArray]:
-    """Pushes each marble out of its deepest contact and bounces it: (balls, parts, speeds)."""
+) -> tuple[NDArray[np.int64], NDArray[np.int64], FloatArray, FloatArray]:
+    """Pushes each marble out of its deepest contact and bounces it.
+
+    Returns the marbles in contact, the parts they touch, how fast each approached, and the
+    contact normals, pointing from the part to the marble."""
     empty = np.zeros(0, dtype=np.int64)
     if len(a) == 0 or not live.any():
-        return empty, empty, np.zeros(0)
+        return empty, empty, np.zeros(0), np.zeros((0, 2))
     q = _closest(p, a, b)
     d = p[:, None, :] - q
     dist = np.sqrt((d * d).sum(-1))
@@ -398,7 +548,7 @@ def _contact(
     deepest = depth[rows, part]
     hit = deepest > 0.0
     if not hit.any():
-        return empty, empty, np.zeros(0)
+        return empty, empty, np.zeros(0), np.zeros((0, 2))
     balls = rows[hit]
     parts = part[hit]
     dd = d[balls, parts]
@@ -412,22 +562,23 @@ def _contact(
     tangent = rel - vn[:, None] * n
     dv = np.where(approach[:, None], -(1.0 + e[:, None]) * vn[:, None] * n, 0.0)
     v[balls] += dv - FRICTION * tangent
-    return balls, parts, np.where(approach, -vn, 0.0)
+    return balls, parts, np.where(approach, -vn, 0.0), n
 
 
 def _collide_balls(
     p: FloatArray, v: FloatArray, live: NDArray[np.bool_], r: float
-) -> tuple[NDArray[np.int64], FloatArray]:
+) -> tuple[NDArray[np.int64], FloatArray, FloatArray]:
+    """Separates and bounces touching marbles: (one marble of each pair, speeds, contact points)."""
     idx = np.nonzero(live)[0]
     if len(idx) < 2:
-        return np.zeros(0, dtype=np.int64), np.zeros(0)
+        return np.zeros(0, dtype=np.int64), np.zeros(0), np.zeros((0, 2))
     pp = p[idx]
     d = pp[None, :, :] - pp[:, None, :]
     dist = np.sqrt((d * d).sum(-1))
     overlap = 2.0 * r - dist
     i, j = np.nonzero(np.triu(overlap > 0.0, k=1))
     if len(i) == 0:
-        return np.zeros(0, dtype=np.int64), np.zeros(0)
+        return np.zeros(0, dtype=np.int64), np.zeros(0), np.zeros((0, 2))
     length = dist[i, j]
     n = np.where(length[:, None] > 1e-9, d[i, j] / np.maximum(length, 1e-9)[:, None], [1.0, 0.0])
     push = (overlap[i, j] / 2.0)[:, None] * n
@@ -437,7 +588,7 @@ def _collide_balls(
     impulse = np.where(vn < 0.0, -(1.0 + RESTITUTION["ball"]) * vn / 2.0, 0.0)[:, None] * n
     np.add.at(v, idx[i], -impulse)
     np.add.at(v, idx[j], impulse)
-    return idx[i], np.where(vn < 0.0, -vn, 0.0)
+    return idx[i], np.where(vn < 0.0, -vn, 0.0), p[idx[i]] + n * r
 
 
 def _spinner_parts(spinners: FloatArray, clock: float) -> tuple[FloatArray, FloatArray]:
@@ -463,6 +614,15 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
     spinners = np.array(course.spinners, dtype=np.float64).reshape(-1, 6)
     spin_r = spinners[:, 3] if len(spinners) else np.zeros(0)
     spin_e = np.full(len(spinners), RESTITUTION["spinner"])
+    bumpers = np.array(course.bumpers, dtype=np.float64).reshape(-1, 3)
+    bump_e = np.full(len(bumpers), RESTITUTION["bumper"])
+    glass = np.array([g[:5] for g in course.glass], dtype=np.float64).reshape(-1, 5)
+    hp = np.array([g[5] for g in course.glass], dtype=np.int64)
+    glass_e = np.full(len(glass), RESTITUTION["glass"])
+    intact = np.ones(len(glass), dtype=bool)
+    landed = np.full(len(glass), np.inf)  # when a marble first touched each glass floor
+    cracked: dict[tuple[int, int], float] = {}  # (marble, glass) -> its last crack
+    breaks: dict[int, float] = {}
 
     p = course.spawn.copy()
     v = np.zeros((n, 2))
@@ -478,6 +638,11 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
     end = seconds
     time_up = True
 
+    def record(
+        clock: float, ball: int, kind: str, index: int, speed: float, at: FloatArray
+    ) -> None:
+        hits.append(Hit(clock, ball, kind, index, speed, float(at[0]), float(at[1])))
+
     for step in range(steps):
         clock = (step + 1) * dt
         v[racing, 1] += GRAVITY * dt
@@ -488,39 +653,69 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
         if len(spinners):
             sa, sb = _spinner_parts(spinners, clock)
         for it in range(ITERATIONS):
-            balls, parts, hit_speed = _contact(
+            first = it == 0
+            balls, parts, hit_speed, normal = _contact(
                 p, v, racing, r, statics_a, statics_b, statics_r, statics_e, None
             )
-            if it == 0:
-                for ball, part, s in zip(balls, parts, hit_speed, strict=True):
-                    if s > HIT_SPEED:
-                        is_peg = part >= len(caps)
-                        hits.append(
-                            Hit(
-                                clock,
-                                int(ball),
-                                "peg" if is_peg else "wall",
-                                int(part - len(caps)) if is_peg else int(part),
-                                float(s),
-                                float(p[ball, 0]),
+            for ball, part, s, nrm in zip(balls, parts, hit_speed, normal, strict=True):
+                if first and s > HIT_SPEED:
+                    is_peg = part >= len(caps)
+                    index = int(part - len(caps)) if is_peg else int(part)
+                    record(
+                        clock, int(ball), "peg" if is_peg else "wall", index, s, p[ball] - nrm * r
+                    )
+            if len(bumpers):  # a bumper bounces a marble and kicks it away
+                balls, parts, hit_speed, normal = _contact(
+                    p, v, racing, r, bumpers[:, 0:2], bumpers[:, 0:2], bumpers[:, 2], bump_e, None
+                )
+                if len(balls):  # sideways like pinball: one landing on top only hops off
+                    outward = (v[balls] * normal).sum(-1)
+                    kick = KICK_SPEED * (0.3 + 0.7 * np.abs(normal[:, 0]))
+                    v[balls] += np.maximum(kick - outward, 0.0)[:, None] * normal
+                    if first:
+                        for ball, part, nrm in zip(balls, parts, normal, strict=True):
+                            record(
+                                clock, int(ball), "bumper", int(part), KICK_SPEED, p[ball] - nrm * r
                             )
-                        )
+            if intact.any():  # glass cracks under hard hits; a floor also gives way under a pack
+                live_glass = np.nonzero(intact)[0]
+                balls, parts, hit_speed, normal = _contact(
+                    p,
+                    v,
+                    racing,
+                    r,
+                    glass[live_glass, 0:2],
+                    glass[live_glass, 2:4],
+                    glass[live_glass, 4],
+                    glass_e[live_glass],
+                    None,
+                )
+                for ball, part, s, nrm in zip(balls, parts, hit_speed, normal, strict=True):
+                    g = int(live_glass[part])
+                    landed[g] = min(landed[g], clock)
+                    key = (int(ball), g)
+                    if first and s > BREAK_SPEED and clock - cracked.get(key, -1.0) > 0.08:
+                        cracked[key] = clock
+                        hp[g] -= 1
+                        record(clock, int(ball), "glass", g, s, p[ball] - nrm * r)
             if len(spinners):
                 q = _closest(p, sa, sb)
                 rel = q - spinners[None, :, 0:2]
                 surface = spinners[None, :, 5:6] * np.stack([-rel[..., 1], rel[..., 0]], axis=-1)
-                balls, _, hit_speed = _contact(p, v, racing, r, sa, sb, spin_r, spin_e, surface)
-                if it == 0:
-                    for ball, s in zip(balls, hit_speed, strict=True):
-                        if s > HIT_SPEED:
-                            hits.append(
-                                Hit(clock, int(ball), "spinner", 0, float(s), float(p[ball, 0]))
-                            )
-            pair, hit_speed = _collide_balls(p, v, racing, r)
-            if it == 0:
-                for ball, s in zip(pair, hit_speed, strict=True):
-                    if s > HIT_SPEED * 1.5:
-                        hits.append(Hit(clock, int(ball), "ball", 0, float(s), float(p[ball, 0])))
+                balls, _, hit_speed, normal = _contact(
+                    p, v, racing, r, sa, sb, spin_r, spin_e, surface
+                )
+                for ball, s, nrm in zip(balls, hit_speed, normal, strict=True):
+                    if first and s > HIT_SPEED:
+                        record(clock, int(ball), "spinner", 0, s, p[ball] - nrm * r)
+            pair, hit_speed, at = _collide_balls(p, v, racing, r)
+            for ball, s, point in zip(pair, hit_speed, at, strict=True):
+                if first and s > HIT_SPEED * 1.5:
+                    record(clock, int(ball), "ball", 0, s, point)
+        for bar in (int(i) for i in np.nonzero(intact)[0]):
+            if hp[bar] <= 0 or (bar in course.floors and clock - landed[bar] >= GLASS_HOLD_S):
+                intact[bar] = False
+                breaks[bar] = clock
         crossed = racing & (p[:, 1] > course.finish)
         if crossed.any():
             for ball in sorted(np.nonzero(crossed)[0], key=lambda b: -p[b, 1]):
@@ -564,13 +759,57 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
         end=end,
         time_up=time_up,
         hits=hits,
+        breaks=breaks,
         end_pos=end_pos,
         end_roll=roll.copy(),
     )
 
 
-def _score(run: LegRun, course: Course, budget: float) -> float:
-    """Lower is better: a race that fills most of its time, then the closest finish."""
+def ranks(run: LegRun, fps: int) -> tuple[NDArray[np.int64], list[tuple[float, int]]]:
+    """Live places per frame (1 leads), and the called lead changes as (leg clock, marble).
+
+    Marbles across the line keep their places; the rest are placed by how far down the course they
+    are, averaged over a few frames so near ties do not flicker. Every ramp slopes down the way
+    marbles roll, so further down is further along. The crown moves only to a marble that has led
+    for a moment, and a change is called only after the start and not too soon after the last."""
+    frames, n = run.ys.shape
+    kernel = np.ones(RANK_SMOOTH) / RANK_SMOOTH
+    pad = RANK_SMOOTH // 2
+    padded = np.pad(run.ys, ((pad, pad), (0, 0)), mode="edge")
+    depth = np.stack([np.convolve(padded[:, j], kernel, mode="valid") for j in range(n)], axis=1)
+    out = np.zeros((frames, n), dtype=np.int64)
+    calls: list[tuple[float, int]] = []
+    crowned = -1
+    candidate, since = -1, 0.0
+    for f in range(frames):
+        clock = f / fps
+        done = [j for j in run.order if run.finish[j] <= clock]
+        rest = sorted((j for j in range(n) if j not in done), key=lambda j: -depth[f, j])
+        places = done + rest
+        leader = places[0]
+        if crowned < 0 or done:  # the first leader, or whoever crossed the line first
+            crowned, candidate = leader, -1
+        elif leader == crowned:
+            candidate = -1
+        else:
+            if leader != candidate:
+                candidate, since = leader, clock
+            if clock - since >= LEAD_HOLD_S:
+                if clock >= LEAD_FIRST_S and (not calls or clock - calls[-1][0] >= LEAD_GAP_S):
+                    calls.append((clock, leader))
+                crowned, candidate = leader, -1
+        if places[0] != crowned:  # the crown holds while a challenger flickers past
+            places.remove(crowned)
+            places.insert(0, crowned)
+        for place, j in enumerate(places):
+            out[f, j] = place + 1
+    calls = [(t, j) for t, j in calls if t < run.end - 0.3]
+    return out, calls
+
+
+def _score(run: LegRun, course: Course, budget: float, leads: int) -> float:
+    """Lower is better: a race that fills most of its time, then a close finish, lead changes
+    and plenty of action."""
     if run.time_up:
         return 1000.0 + run.end
     low, high = FILL[0] * budget, FILL[1] * budget
@@ -580,7 +819,9 @@ def _score(run: LegRun, course: Course, budget: float) -> float:
         closeness = (course.finish - best_out) / (course.finish - course.gate_y)
     else:
         closeness = 0.0
-    return float(fit + 0.6 * max(closeness, 0.0))
+    action = sum(1 for h in run.hits if h.kind in ("bumper", "glass") or h.speed > SPARK_SPEED)
+    lively = 0.12 * min(leads, 3) + 0.15 * min(action / max(run.end, 1.0) / 4.0, 1.0)
+    return float(fit + 0.6 * max(closeness, 0.0) - lively)
 
 
 # ---------------------------------------------------------------------------
@@ -599,6 +840,9 @@ class Leg:
     gate: float  # the gate opens, on a frame
     end: float  # the last place that advances is taken
     next: float  # the next leg, or the winner's moment, starts
+    places: NDArray[np.int64]  # (frames, n) live places on the leg clock's frames
+    leads: list[tuple[float, int]]  # called lead changes: (leg clock, marble)
+    cams: FloatArray  # (frames,) the camera on the leg clock's frames
 
 
 @dataclass(frozen=True)
@@ -637,30 +881,74 @@ ENTER_ROOM = ENTER_S - SWAP_OUT_S - SWAP_IN_S - 0.05
 RESET_ROOM = RESET_S - SWAP_OUT_S - SWAP_IN_S - 0.05
 
 
+@dataclass(frozen=True)
+class Raced:
+    """A leg as raced, before it is laid on the timeline."""
+
+    entrants: list[int]
+    advance: int
+    variant: int
+    course: Course
+    run: LegRun
+    places: NDArray[np.int64]
+    leads: list[tuple[float, int]]
+
+
+def camera(run: LegRun, places: NDArray[np.int64], box: Box, advance: int, fps: int) -> FloatArray:
+    """The camera down the course on each frame: it eases after the fight for the last place that
+    advances, but never lets the front of the race slip out of view, so every crossing is filmed
+    at the line."""
+    frames = len(run.ys)
+    middle = (box.view_top + box.view_bottom) / 2
+    ease = 1.0 - math.exp(-1.0 / (fps * CAM_TAU_S))
+    cams = np.zeros(frames)
+    cam = 0.0
+    for f in range(frames):
+        clock = f / fps
+        racing = [
+            int(j)
+            for j in np.argsort(places[f])
+            if not (run.finish[j] <= clock)  # nan (not crossed) compares false
+        ]
+        if racing:
+            front = float(run.ys[f, racing[0]])
+            done = len(places[f]) - len(racing)
+            bubble_at = min(max(advance - done, 0), len(racing) - 1)
+            bubble = float(run.ys[f, racing[bubble_at]])
+        else:
+            front = bubble = box.finish
+        floor = front - box.view_bottom + 0.6  # the lowest the front may sit on the frame
+        target = min(max((front + bubble) / 2 - middle, floor, 0.0), box.max_cam)
+        cam += (target - cam) * ease
+        cam = min(max(cam, floor), box.max_cam)  # easing never lets the front slip out of view
+        cams[f] = cam
+    return cams
+
+
 def _race_legs(
     codes: list[str], counts: list[int], timing: Timing, box: Box, r: float, budget: float
-) -> list[tuple[list[int], int, int, Course, LegRun]]:
-    """Every leg's race: a few seeded courses and starting orders, keeping the best fit."""
+) -> list[Raced]:
+    """Every leg's race: a few seeded courses and starting orders, keeping the best."""
     order = [int(v) for v in np.random.default_rng([timing.seed, 7]).permutation(len(VARIANTS))]
-    raced: list[tuple[list[int], int, int, Course, LegRun]] = []
+    raced: list[Raced] = []
     entrants = list(range(len(codes)))
     previous = -1
     for k, advance in enumerate(counts):
         tried = [v for v in order if v != previous]
-        best: tuple[float, int, Course, LegRun] | None = None
+        best: tuple[float, Raced] | None = None
         for candidate in range(CANDIDATES):
             variant = tried[(k + candidate) % len(tried)]
             rng = np.random.default_rng([timing.seed, k, candidate])
             course = build_course(rng, box, r, len(entrants), variant)
             run = simulate(course, r, advance, budget, timing.fps)
-            score = _score(run, course, budget)
+            places, leads = ranks(run, timing.fps)
+            score = _score(run, course, budget, len(leads))
             if best is None or score < best[0]:
-                best = (score, variant, course, run)
+                best = (score, Raced(entrants, advance, variant, course, run, places, leads))
         assert best is not None
-        _, variant, course, run = best
-        raced.append((entrants, advance, variant, course, run))
-        entrants = [entrants[j] for j in run.order]
-        previous = variant
+        raced.append(best[1])
+        entrants = [entrants[j] for j in best[1].run.order]
+        previous = best[1].variant
     return raced
 
 
@@ -673,7 +961,8 @@ def plan(codes: list[str], legs: int, timing: Timing, width: int, height: int) -
     fps = timing.fps
     duration = timing.duration_frames / fps
     counts = advancing(len(codes), legs)
-    fixed = INTRO_S + (legs - 1) * ENTER_S + legs * OUT_S + (legs - 1) * RESULTS_S + WIN_S + RESET_S
+    # the final's loser bursts during the winner's moment: only earlier legs pause for OUT_S
+    fixed = INTRO_S + (legs - 1) * (ENTER_S + OUT_S + RESULTS_S) + WIN_S + RESET_S
     budget = (duration - fixed) / legs
     if budget < MIN_RACE_S:
         raise ValueError(
@@ -684,18 +973,33 @@ def plan(codes: list[str], legs: int, timing: Timing, width: int, height: int) -
     r = ball_radius(len(codes), box)
     raced = _race_legs(codes, counts, timing, box, r, budget)
 
-    # What the races leave goes to the results banners (up to a cap) and then the winner.
-    slack = duration - fixed - sum(run.end for *_, run in raced)
+    # What the races leave goes to the waits between legs (up to a cap) and then the winner.
+    slack = duration - fixed - sum(leg.run.end for leg in raced)
     extra = min(slack * 0.5 / (legs - 1), MAX_RESULTS_EXTRA_S) if legs > 1 else 0.0
 
     laid: list[Leg] = []
     start = 0.0
-    for k, (who, advance, variant, course, run) in enumerate(raced):
+    for k, rc in enumerate(raced):
         gate = round((INTRO_S if k == 0 else start + ENTER_S) * fps) / fps
-        end = gate + run.end
+        end = gate + rc.run.end
         last = k == legs - 1
         nxt = end if last else end + OUT_S + RESULTS_S + extra
-        laid.append(Leg(who, advance, variant, course, run, start, gate, end, nxt))
+        laid.append(
+            Leg(
+                rc.entrants,
+                rc.advance,
+                rc.variant,
+                rc.course,
+                rc.run,
+                start,
+                gate,
+                end,
+                nxt,
+                rc.places,
+                rc.leads,
+                camera(rc.run, rc.places, box, rc.advance, fps),
+            )
+        )
         start = nxt
     final = laid[-1]
     winner = final.entrants[final.run.order[0]]
@@ -748,12 +1052,30 @@ def _events(p: Plan) -> list[Event]:
                 u = (hit.x - box.left) / (box.right - box.left)
                 if hit.kind == "peg":
                     add(t, "tick", _value(3 + round(8 * u)), 0.2 + 0.35 * loud, pan_of(hit.x))
+                elif hit.kind == "bumper":
+                    add(t, "pop", _value(5 + round(6 * u)), 0.32, pan_of(hit.x))
+                elif hit.kind == "glass":
+                    add(t, "tick", _value(11 + round(3 * u)), 0.22 + 0.2 * loud, pan_of(hit.x))
                 elif hit.kind == "spinner":
                     add(t, "click", 0.75, 0.2 + 0.25 * loud, pan_of(hit.x))
                 elif hit.kind == "ball":
                     add(t, "click", 0.5, 0.1 + 0.15 * loud, pan_of(hit.x))
                 else:
                     add(t, "click", 0.3, 0.08 + 0.14 * loud, pan_of(hit.x))
+        for g, when in leg.run.breaks.items():  # glass shattering
+            bar = leg.course.glass[g]
+            x = (bar[0] + bar[2]) / 2
+            floor = g in leg.course.floors
+            add(
+                leg.gate + when,
+                "shatter",
+                0.85 if floor else 0.6,
+                0.5 if floor else 0.32,
+                pan_of(x),
+            )
+        for when, _ in leg.leads:  # a new leader: a quick rising pair
+            add(leg.gate + when, "tick", _value(9), 0.3)
+            add(leg.gate + when + 0.07, "tick", _value(12), 0.3)
         last = k == len(p.legs) - 1
         for place, j in enumerate(leg.run.order):  # each place across the line climbs
             t = leg.gate + float(leg.run.finish[j])
@@ -802,13 +1124,23 @@ def _leg_at(p: Plan, t: float) -> int:
 
 
 Ball = tuple[
-    float, float, float, float, float, float, float
-]  # x, y, roll, scale, state, glow, place
-HIDDEN: Ball = (0.0, 0.0, 0.0, 0.0, GONE, 0.0, 0.0)
+    float, float, float, float, float, float, float, float
+]  # x, y, roll, scale, state, glow, place, rank
+HIDDEN: Ball = (0.0, 0.0, 0.0, 0.0, GONE, 0.0, 0.0, 0.0)
 
 
 def _stage(p: Plan) -> tuple[float, float]:
+    """Where the winner stands on the frame (not the course): add the camera for world y."""
     return STAGE[0] * p.box.width, STAGE[1] * p.box.height
+
+
+def _cam(p: Plan, k: int, t: float) -> float:
+    """The camera for leg k at time t: at the top until the gate opens, then following the race,
+    then held where the race ended."""
+    leg = p.legs[k]
+    if t < leg.gate:
+        return 0.0
+    return float(leg.cams[min(round((t - leg.gate) * p.fps), len(leg.cams) - 1)])
 
 
 def _reset(p: Plan, e: int, t: float) -> Ball:
@@ -820,6 +1152,8 @@ def _reset(p: Plan, e: int, t: float) -> Ball:
     if e == p.winner:
         k = _ease((u - SWAP_OUT_S) / (RESET_S - SWAP_OUT_S - 0.05))
         sx, sy = _stage(p)
+        if u < SWAP_OUT_S:  # the last course is still shown, under its camera
+            sy += _cam(p, len(p.legs) - 1, t)
         spin = 0.6 * (p.reset_start - p.win_start - WIN_FALL_S)
         return (
             sx + (gx - sx) * k,
@@ -829,10 +1163,11 @@ def _reset(p: Plan, e: int, t: float) -> Ball:
             RACING,
             0.0,
             0.0,
+            0.0,
         )
     gap = stagger(len(p.codes), RESET_ROOM)
     pop = _back((u - SWAP_OUT_S - SWAP_IN_S - gap * j0) / POP_S)
-    return gx, gy, 0.0, pop, RACING, 0.0, 0.0
+    return gx, gy, 0.0, pop, RACING, 0.0, 0.0, 0.0
 
 
 def _crossed(p: Plan, k: int, j: int, clock: float, glow: float) -> Ball:
@@ -846,7 +1181,7 @@ def _crossed(p: Plan, k: int, j: int, clock: float, glow: float) -> Ball:
     roll0 = float(run.finish_roll[j])
     fade = 1.0 - _ease(age / FADE_S)
     if run.time_up and crossed >= run.end:  # advanced on progress: fades where it stopped
-        return x0, y0, roll0, fade, ADVANCED, 1.0, place
+        return x0, y0, roll0, fade, ADVANCED, 1.0, place, place
     vx, vy = float(run.finish_v[j, 0]), float(run.finish_v[j, 1])
     x = x0 + vx * age
     y = y0 + vy * age + 0.5 * GRAVITY * age * age
@@ -855,8 +1190,10 @@ def _crossed(p: Plan, k: int, j: int, clock: float, glow: float) -> Ball:
     if k == len(p.legs) - 1 and place == 1 and age >= WIN_FALL_S:  # the winner on the stage
         u = age - WIN_FALL_S
         sx, sy = _stage(p)
-        return sx, sy, 0.6 * u, WIN_SCALE * _back(u / 0.5), ADVANCED, max(0.0, 1.0 - u), place
-    return x, y, roll, fade, ADVANCED, lit, place
+        sy += _cam(p, k, leg.gate + clock)
+        stage = WIN_SCALE * _back(u / 0.5)
+        return sx, sy, 0.6 * u, stage, ADVANCED, max(0.0, 1.0 - u), place, place
+    return x, y, roll, fade, ADVANCED, lit, place, place
 
 
 def _ball(p: Plan, glows: dict[tuple[int, int], list[float]], e: int, t: float) -> Ball:
@@ -872,10 +1209,10 @@ def _ball(p: Plan, glows: dict[tuple[int, int], list[float]], e: int, t: float) 
     sx, sy = float(leg.course.spawn[j, 0]), float(leg.course.spawn[j, 1])
     if t < leg.gate:  # at the gate; after the first leg, popping in as the course draws
         if k == 0:
-            return sx, sy, 0.0, 1.0, RACING, 0.0, 0.0
+            return sx, sy, 0.0, 1.0, RACING, 0.0, 0.0, 0.0
         gap = stagger(len(leg.entrants), ENTER_ROOM)
         pop = _back((t - leg.start - SWAP_OUT_S - SWAP_IN_S - gap * j) / POP_S)
-        return sx, sy, 0.0, pop, RACING, 0.0, 0.0
+        return sx, sy, 0.0, pop, RACING, 0.0, 0.0, 0.0
 
     clock = t - leg.gate
     glow = _pulse(clock, glows.get((k, j), []), GLOW_TAU_S)
@@ -889,7 +1226,7 @@ def _ball(p: Plan, glows: dict[tuple[int, int], list[float]], e: int, t: float) 
             return HIDDEN
         swell = 1.0 + 0.45 * _ease(u / 0.35)
         scale = swell if u < 0.35 else 1.45 * (1.0 - _ease((u - 0.35) / 0.65))
-        return x, y, float(run.end_roll[j]), scale, OUT, 1.0, 0.0
+        return x, y, float(run.end_roll[j]), scale, OUT, 1.0, 0.0, 0.0
     frame = min(round(clock * p.fps), len(run.xs) - 1)
     return (
         float(run.xs[frame, j]),
@@ -899,6 +1236,7 @@ def _ball(p: Plan, glows: dict[tuple[int, int], list[float]], e: int, t: float) 
         RACING,
         glow,
         0.0,
+        float(leg.places[frame, j]),
     )
 
 
@@ -912,6 +1250,7 @@ def _scene(p: Plan, t: float) -> list[float]:
             v["build"] = 1.0 - _ease(u / SWAP_OUT_S)
             v["clock"] = t - p.legs[-1].gate
             v["qualified"] = float(p.legs[-1].advance)
+            v["cam"] = _cam(p, len(p.legs) - 1, t)
         else:
             v["leg"] = 0.0
             v["build"] = _ease((u - SWAP_OUT_S) / SWAP_IN_S)
@@ -931,15 +1270,16 @@ def _scene(p: Plan, t: float) -> list[float]:
         v["build"] = 1.0 if k == 0 else _ease((t - leg.start - SWAP_OUT_S) / SWAP_IN_S)
     drawn = p.legs[shown]
     v["leg"] = float(shown)
+    v["cam"] = _cam(p, shown, t)
     v["clock"] = t - drawn.gate
     v["gate"] = 1.0 - _ease((t - drawn.gate) / 0.15) if shown == k else 0.0
     clock = t - drawn.gate
     v["qualified"] = float(sum(1 for j in drawn.run.order if drawn.run.finish[j] <= clock))
     v["title"] = 1.0 - _ease((t - (INTRO_S - 0.4)) / 0.4) if k == 0 else 0.0
     if not last and t >= leg.end:
-        v["results"] = _ease((t - leg.end - 0.3) / 0.25) * (
-            1.0 - _ease((t - leg.next + 0.25) / 0.2)
-        )
+        v["results"] = _ease((t - leg.end - 0.25) / 0.25)
+    elif k > 0 and t < leg.start + RESULTS_HOLD_S + 0.2:  # held over the next course a moment
+        v["results"] = 1.0 - _ease((t - leg.start - RESULTS_HOLD_S) / 0.2)
     if last and t >= p.win_start:
         v["banner"] = _ease((t - p.win_start - WIN_FALL_S - 0.1) / 0.35) * (
             1.0 - _ease((t - p.reset_start + 0.25) / 0.25)
@@ -952,8 +1292,18 @@ def _scene(p: Plan, t: float) -> list[float]:
         push = min(max(1.0 - (t - leg.end) / 1.2, 0.0), 1.0) ** 3
     v["zoom"] = 1.0 + ZOOM * push  # more would push the course under the roster or the buttons
     ends = [lg.end for lg in p.legs[:-1]]
-    v["flash"] = max(0.4 * _pulse(t, ends, 0.12), _pulse(t, [p.win_start], 0.2))
-    v["shake"] = max(0.5 * _pulse(t, ends, 0.1), _pulse(t, [p.win_start], 0.15))
+    floors = [
+        lg.gate + when
+        for lg in p.legs
+        for g, when in lg.run.breaks.items()
+        if g in lg.course.floors
+    ]
+    v["flash"] = max(
+        0.4 * _pulse(t, ends, 0.12), _pulse(t, [p.win_start], 0.2), 0.3 * _pulse(t, floors, 0.1)
+    )
+    v["shake"] = max(
+        0.5 * _pulse(t, ends, 0.1), _pulse(t, [p.win_start], 0.15), 0.6 * _pulse(t, floors, 0.12)
+    )
     return [v[c] for c in SCENE_CHANNELS]
 
 
@@ -962,7 +1312,7 @@ def _glows(p: Plan) -> dict[tuple[int, int], list[float]]:
     times: dict[tuple[int, int], list[float]] = {}
     for k, leg in enumerate(p.legs):
         for hit in leg.run.hits:
-            if hit.kind in ("peg", "spinner") and hit.time <= leg.run.end:
+            if hit.kind in ("peg", "spinner", "bumper") and hit.time <= leg.run.end:
                 times.setdefault((k, hit.ball), []).append(hit.time)
     return times
 
@@ -988,6 +1338,26 @@ def _segment(s: tuple[float, float, float, float, float]) -> RaceSegment:
     return RaceSegment(ax=s[0], ay=s[1], bx=s[2], by=s[3], radius=s[4])
 
 
+def _sparks(p: Plan, leg: Leg) -> list[tuple[int, float, float, float]]:
+    """Hard impacts as (frame, x, y, power), the strongest few per frame."""
+    per_frame: dict[int, list[tuple[float, Hit]]] = {}
+    for hit in leg.run.hits:
+        if hit.time > leg.run.end:
+            continue
+        if hit.kind in ("bumper", "glass"):
+            power = 0.8
+        elif hit.speed >= SPARK_SPEED:
+            power = min(hit.speed / 8.0, 1.0)
+        else:
+            continue
+        per_frame.setdefault(round((leg.gate + hit.time) * p.fps), []).append((power, hit))
+    out = []
+    for frame, items in sorted(per_frame.items()):
+        items.sort(key=lambda ph: -ph[0])
+        out += [(frame, h.x, h.y, power) for power, h in items[:4]]
+    return out
+
+
 def layout(p: Plan, schema_version: str) -> StatesRaceLayout:
     fps = p.fps
     entrants = []
@@ -997,11 +1367,20 @@ def layout(p: Plan, schema_version: str) -> StatesRaceLayout:
     legs = []
     for k, leg in enumerate(p.legs):
         c = leg.course
-        peg_hits = [
-            (round((leg.gate + h.time) * fps), h.index)
-            for h in leg.run.hits
-            if h.kind == "peg" and h.time <= leg.run.end
-        ]
+
+        def hits_of(
+            kind: str, run: LegRun = leg.run, gate: float = leg.gate
+        ) -> list[tuple[int, int]]:
+            return [
+                (round((gate + h.time) * fps), h.index)
+                for h in run.hits
+                if h.kind == kind and h.time <= run.end
+            ]
+
+        peg_hits = hits_of("peg")
+        bumper_hits = hits_of("bumper")
+        glass_hits = hits_of("glass")
+        sparks = _sparks(p, leg)
         legs.append(
             RaceLeg(
                 index=k,
@@ -1024,12 +1403,33 @@ def layout(p: Plan, schema_version: str) -> StatesRaceLayout:
                 ],
                 peg_hit_frames=[f for f, _ in peg_hits],
                 peg_hit_pegs=[i for _, i in peg_hits],
+                bumpers=[RacePeg(x=x, y=y, radius=rad) for x, y, rad in c.bumpers],
+                bumper_hit_frames=[f for f, _ in bumper_hits],
+                bumper_hit_bumpers=[i for _, i in bumper_hits],
+                glass=[
+                    RaceGlass(ax=ax, ay=ay, bx=bx, by=by, radius=rad, hp=hp)
+                    for ax, ay, bx, by, rad, hp in c.glass
+                ],
+                glass_hit_frames=[f for f, _ in glass_hits],
+                glass_hit_blocks=[i for _, i in glass_hits],
+                glass_break_frames=[
+                    round((leg.gate + leg.run.breaks[g]) * fps) if g in leg.run.breaks else -1
+                    for g in range(len(c.glass))
+                ],
+                spark_frames=[f for f, *_ in sparks],
+                spark_x=[x for _, x, _, _ in sparks],
+                spark_y=[y for _, _, y, _ in sparks],
+                spark_power=[pw for *_, pw in sparks],
+                leader_frames=[round((leg.gate + when) * fps) for when, _ in leg.leads],
+                leader_entrants=[leg.entrants[j] for _, j in leg.leads],
             )
         )
     return StatesRaceLayout(
         schema_version=schema_version,
         world_width=p.box.width,
         world_height=p.box.height,
+        view_top=p.box.view_top,
+        view_bottom=p.box.view_bottom,
         ball_radius=p.r,
         entrants=entrants,
         legs=legs,

@@ -1,15 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { type RaceLeg, StatesRaceLayout } from "../src/domain/contracts/generator.ts";
-import { bounds, camera, flashAt, hash01, legAt, pegHits, rosterAt, toPixel } from "../src/generators/states-race/geometry.ts";
+import {
+  bounds,
+  camera,
+  courseHits,
+  flashAt,
+  glassAt,
+  hash01,
+  leaderCallAt,
+  legAt,
+  pegHits,
+  resultsLegAt,
+  rosterAt,
+  sparksAt,
+  toFrame,
+  toPixel,
+} from "../src/generators/states-race/geometry.ts";
 
-// The engine's portrait box for 1080x1920: 9 world units wide, course from 4% to 83% of the width,
-// top at 13% of the height and the finish line at 77%.
+// The engine's portrait box for 1080x1920: 9 world units wide, course from 4% to 83% of the width.
+// The course shows in the band from 13% to 77% of the height and is 1.55 bands tall: the camera
+// scrolls down it, and at its lowest the finish line sits at the band's bottom.
 const W = 9;
 const H = (9 * 1920) / 1080;
 const LEFT = 0.04 * W;
 const RIGHT = 0.83 * W;
-const TOP = 0.13 * H;
-const FINISH = 0.77 * H;
+const VIEW_TOP = 0.13 * H;
+const VIEW_BOTTOM = 0.77 * H;
+const TOP = VIEW_TOP;
+const FINISH = TOP + 1.55 * (VIEW_BOTTOM - VIEW_TOP);
+const MAX_SCROLL = FINISH - VIEW_BOTTOM;
 const MAX_ZOOM = 1.05; // the push-in near each finish
 
 function leg(index: number, entrants: number[], order: number[], eliminated: number[], frames: [number, number, number, number]): RaceLeg {
@@ -39,6 +58,22 @@ function leg(index: number, entrants: number[], order: number[], eliminated: num
     spinners: [],
     pegHitFrames: [100, 104, 130],
     pegHitPegs: [0, 1, 0],
+    bumpers: [{ x: 4, y: 9, radius: 0.18 }],
+    bumperHitFrames: [120],
+    bumperHitBumpers: [0],
+    glass: [
+      { ax: LEFT, ay: 12, bx: RIGHT, by: 12, radius: 0.08, hp: 3 },
+      { ax: LEFT, ay: 10, bx: 2, by: 10.5, radius: 0.08, hp: 2 },
+    ],
+    glassHitFrames: [140, 150, 160],
+    glassHitBlocks: [0, 0, 1],
+    glassBreakFrames: [index === 0 ? 170 : -1, -1],
+    sparkFrames: [120, 120, 140],
+    sparkX: [4, 4.1, 3],
+    sparkY: [9, 9.1, 12],
+    sparkPower: [0.8, 0.5, 0.8],
+    leaderFrames: index === 0 ? [80, 200] : [],
+    leaderEntrants: index === 0 ? [1, 2] : [],
   };
 }
 
@@ -47,6 +82,8 @@ const layout: StatesRaceLayout = StatesRaceLayout.parse({
   schemaVersion: "1.0",
   worldWidth: W,
   worldHeight: H,
+  viewTop: VIEW_TOP,
+  viewBottom: VIEW_BOTTOM,
   ballRadius: 0.28,
   entrants: [
     { code: "TX", name: "Texas", color: "#E0533A", dark: "#7A2414" },
@@ -64,21 +101,59 @@ const layout: StatesRaceLayout = StatesRaceLayout.parse({
 describe("states-race layout", () => {
   it("keeps the course clear of the Shorts buttons and caption, even fully zoomed in", () => {
     const b = bounds(layout.legs[0] as RaceLeg);
-    const cam = camera(layout, 1080, MAX_ZOOM, 0, 0);
-    const [left, top] = toPixel(cam, b.left - 0.06, b.top);
-    const [right, finish] = toPixel(cam, b.right + 0.06, b.finish + 0.16);
+    const atTop = camera(layout, 1080, MAX_ZOOM, 0, 0, 0);
+    const atFinish = camera(layout, 1080, MAX_ZOOM, 0, 0, MAX_SCROLL);
+    const [left, top] = toPixel(atTop, b.left - 0.06, b.top);
+    const [right] = toPixel(atTop, b.right + 0.06, b.top);
+    const [, finish] = toPixel(atFinish, b.left, b.finish + 0.16);
     expect(left).toBeGreaterThanOrEqual(0);
     expect(right).toBeLessThanOrEqual(0.87 * 1080);
     expect(finish).toBeLessThanOrEqual(0.8 * 1920);
     expect(top).toBeGreaterThan(0.105 * 1920); // below the roster
   });
 
-  it("maps the world straight to pixels when there is no zoom or shake", () => {
+  it("maps the world straight to pixels when there is no zoom or shake, and scrolls the course up", () => {
     const cam = camera(layout, 1080, 1, 0, 0);
     expect(toPixel(cam, 0, 0)).toEqual([0, 0]);
     const [x, y] = toPixel(cam, W, H);
     expect(x).toBeCloseTo(1080);
     expect(y).toBeCloseTo(1920);
+    const scrolled = camera(layout, 1080, 1, 0, 0, MAX_SCROLL);
+    expect(toPixel(scrolled, 0, FINISH)[1]).toBeCloseTo(VIEW_BOTTOM * (1080 / W));
+    // the stage is fixed to the frame: zoom and shake leave it alone, the scroll does not
+    const zoomed = camera(layout, 1080, MAX_ZOOM, 1, 7, 2);
+    expect(toFrame(zoomed, 4, 2 + 5)).toEqual([4 * 120, 5 * 120]);
+  });
+
+  it("keeps the results card on the leg that just ended, over the next course", () => {
+    expect(resultsLegAt(layout, 310)).toBe(0);
+    expect(resultsLegAt(layout, 340)).toBe(0); // the next course is drawing in
+    expect(legAt(layout, 340)).toBe(1);
+  });
+
+  it("cracks glass with each hit and shatters it at its break frame", () => {
+    const first = layout.legs[0] as RaceLeg;
+    const hits = courseHits(first);
+    expect(glassAt(first, hits, 0, 139)).toEqual({ cracks: 0, brokenFor: -1 });
+    expect(glassAt(first, hits, 0, 155)).toEqual({ cracks: 2, brokenFor: -1 });
+    expect(glassAt(first, hits, 0, 175)).toEqual({ cracks: 2, brokenFor: 5 });
+    expect(glassAt(first, hits, 1, 400)).toEqual({ cracks: 1, brokenFor: -1 });
+    expect(hits.bumpers.get(0)).toEqual([120]);
+  });
+
+  it("calls the newest lead change for a moment", () => {
+    const first = layout.legs[0] as RaceLeg;
+    expect(leaderCallAt(first, 79, 36)).toBeNull();
+    expect(leaderCallAt(first, 90, 36)).toEqual({ entrant: 1, age: 10 });
+    expect(leaderCallAt(first, 116, 36)).toBeNull();
+    expect(leaderCallAt(first, 210, 36)).toEqual({ entrant: 2, age: 10 });
+  });
+
+  it("keeps each spark alive for its life only", () => {
+    const first = layout.legs[0] as RaceLeg;
+    expect(sparksAt(first, 119, 12)).toEqual([]);
+    expect(sparksAt(first, 125, 12).map((s) => s.index)).toEqual([0, 1]);
+    expect(sparksAt(first, 145, 12)).toEqual([{ index: 2, age: 5 }]);
   });
 
   it("finds the leg on screen from its frames", () => {

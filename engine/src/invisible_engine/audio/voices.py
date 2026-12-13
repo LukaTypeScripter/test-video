@@ -178,3 +178,31 @@ def click(sample_rate: int, rng: np.random.Generator, brightness: float = 0.5) -
     noise = rng.standard_normal(t.size)
     burst = np.asarray(sosfilt(sos, noise), dtype=np.float64) * np.exp(-t / 0.0035)
     return _normalized(burst)
+
+
+def pop(frequency_hz: float, sample_rate: int, rng: np.random.Generator) -> Signal:
+    """A bumper's kick: a bright tone that drops into its pitch, a short body an octave down and
+    a snap on top."""
+    t = _time(0.35, sample_rate)
+    hz = frequency_hz * (1.0 + 0.9 * np.exp(-t / 0.018))
+    phase = 2 * np.pi * np.cumsum(hz) / sample_rate
+    out = np.sin(phase) * np.exp(-t / 0.09) + 0.6 * np.sin(phase / 2.0) * np.exp(-t / 0.05)
+    snap = click(sample_rate, rng, brightness=0.9)
+    out[: snap.size] += 0.5 * snap
+    return _normalized(out * _attack(t, 0.0008))
+
+
+def shatter(sample_rate: int, rng: np.random.Generator, brightness: float = 0.7) -> Signal:
+    """Glass breaking: a crack of high noise, then a shower of small shards ringing out, densest
+    at first. Brightness in [0, 1] raises the shards."""
+    t = _time(0.9, sample_rate)
+    sos = butter(2, 2500.0, btype="highpass", fs=sample_rate, output="sos")
+    crack = np.asarray(sosfilt(sos, rng.standard_normal(t.size)), dtype=np.float64)
+    out = 0.9 * _normalized(crack) * np.exp(-t / 0.05)
+    for _ in range(14):
+        hz = min(rng.uniform(1800.0, 5200.0) * (0.8 + 0.4 * brightness), 0.2 * sample_rate)
+        at = int(rng.uniform(0.0, 1.0) ** 1.5 * 0.25 * sample_rate)
+        shard = struck(hz, sample_rate, rng, "glass", velocity=0.8, length_scale=0.25)
+        count = min(shard.size, t.size - at)
+        out[at : at + count] += rng.uniform(0.25, 0.6) * shard[:count]
+    return _normalized(out * _attack(t, 0.0005))
