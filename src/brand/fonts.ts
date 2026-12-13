@@ -10,16 +10,22 @@ import { fonts } from "./tokens.ts";
 
 const FACES = [`500 64px "${fonts.mono}"`, `600 64px "${fonts.mono}"`, `500 64px "${fonts.headline}"`, `700 64px "${fonts.headline}"`];
 
-/** Holds the frame until the brand fonts have loaded, so no frame is drawn in a fallback font. */
-export function useBrandFonts(): void {
+/**
+ * Holds the frame until the brand fonts have loaded, so no frame is drawn in a fallback font.
+ * Returns whether they are ready: a canvas must wait for it, as it does not redraw on its own.
+ */
+export function useBrandFonts(): boolean {
   const [handle] = useState(() => delayRender("Loading brand fonts"));
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     Promise.all(FACES.map((face) => document.fonts.load(face)))
       .then((loaded) => {
         const missing = FACES.filter((_, i) => (loaded[i] ?? []).length === 0);
         if (missing.length > 0) throw new Error(`Brand fonts did not load: ${missing.join(", ")}`);
+        setReady(true);
         continueRender(handle);
       })
       .catch((error: unknown) => cancelRender(error instanceof Error ? error : new Error(String(error))));
   }, [handle]);
+  return ready;
 }

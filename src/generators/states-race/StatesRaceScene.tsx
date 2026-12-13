@@ -21,6 +21,7 @@ import {
   shade,
   toPixel,
 } from "./geometry.ts";
+import { flagCrop, useFlags } from "./flags.ts";
 import { Overlays } from "./Overlays.tsx";
 
 const CHANNELS = ["x", "y", "roll", "scale", "state", "glow", "place"] as const;
@@ -230,9 +231,10 @@ interface BallLook {
   body: Rgb;
   dark: Rgb;
   code: string;
+  flag: HTMLImageElement | null;
 }
 
-/** A glossy marble: lit from the top left, its code turning with it as it rolls. */
+/** A glossy marble wrapped in its state's flag, turning as it rolls, lit from the top left. */
 function drawMarble(
   ctx: CanvasRenderingContext2D,
   look: BallLook,
@@ -251,44 +253,61 @@ function drawMarble(
   shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = shadow;
   ctx.beginPath();
-  ctx.arc(x + 0.18 * radius, y + 0.32 * radius, 1.3 * radius, 0, 2 * Math.PI);
+  ctx.arc(x, y, 1.3 * radius, 0, 2 * Math.PI);
   ctx.fill();
-  // body
-  const body = knocked > 0 ? mixRgb(look.body, [120, 120, 130], knocked) : look.body;
-  const light = ctx.createRadialGradient(x - 0.35 * radius, y - 0.42 * radius, 0.08 * radius, x, y, 1.08 * radius);
-  light.addColorStop(0, rgba(shade(body, 0.6), 1));
-  light.addColorStop(0.42, rgba(body, 1));
-  light.addColorStop(1, rgba(look.dark, 1));
-  ctx.fillStyle = light;
+  // the flag, clipped to the marble and turning with it
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.fillStyle = rgba(look.body, 1);
+  ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+  ctx.translate(x, y);
+  ctx.rotate(roll);
+  if (look.flag) {
+    const [sx, sy, sw, sh] = flagCrop(look.flag.naturalWidth, look.flag.naturalHeight);
+    ctx.drawImage(look.flag, sx, sy, sw, sh, -radius, -radius, 2 * radius, 2 * radius);
+  } else {
+    ctx.font = `700 ${Math.round(0.8 * radius)}px "${fonts.headline}"`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(look.code, 0, 0.04 * radius);
+  }
+  ctx.restore();
+  if (knocked > 0) {
+    ctx.fillStyle = rgba([60, 64, 76], 0.7 * knocked);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  // sphere shading: lit top left, falling to a dark rim
+  const sphere = ctx.createRadialGradient(x - 0.35 * radius, y - 0.4 * radius, 0.1 * radius, x, y, 1.02 * radius);
+  sphere.addColorStop(0, "rgba(255, 255, 255, 0.18)");
+  sphere.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+  sphere.addColorStop(0.85, "rgba(0, 0, 0, 0.28)");
+  sphere.addColorStop(1, rgba(shade(look.dark, -0.4), 0.85));
+  ctx.fillStyle = sphere;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, 2 * Math.PI);
   ctx.fill();
-  // the code, rolling with the marble
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(roll);
-  ctx.font = `700 ${Math.round(0.82 * radius)}px "${fonts.headline}"`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 0.16 * radius;
-  ctx.strokeStyle = rgba(look.dark, 0.9);
-  ctx.strokeText(look.code, 0, 0.04 * radius);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillText(look.code, 0, 0.04 * radius);
-  ctx.restore();
   // gloss: a soft highlight and a thin rim of reflected light
-  const gloss = ctx.createRadialGradient(x - 0.38 * radius, y - 0.48 * radius, 0, x - 0.38 * radius, y - 0.48 * radius, 0.5 * radius);
-  gloss.addColorStop(0, "rgba(255, 255, 255, 0.75)");
+  const gloss = ctx.createRadialGradient(x - 0.36 * radius, y - 0.46 * radius, 0, x - 0.36 * radius, y - 0.46 * radius, 0.48 * radius);
+  gloss.addColorStop(0, "rgba(255, 255, 255, 0.8)");
   gloss.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = gloss;
   ctx.beginPath();
-  ctx.arc(x - 0.38 * radius, y - 0.48 * radius, 0.5 * radius, 0, 2 * Math.PI);
+  ctx.arc(x - 0.36 * radius, y - 0.46 * radius, 0.48 * radius, 0, 2 * Math.PI);
   ctx.fill();
-  ctx.strokeStyle = rgba(shade(body, 0.7), 0.35);
-  ctx.lineWidth = 0.06 * radius;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.lineWidth = Math.max(1, 0.05 * radius);
   ctx.beginPath();
-  ctx.arc(x, y, 0.94 * radius, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.arc(x, y, 0.93 * radius, Math.PI * 0.2, Math.PI * 0.8);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(shade(look.dark, -0.5), 0.9);
+  ctx.lineWidth = Math.max(1, 0.06 * radius);
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
   ctx.stroke();
   if (glow > 0.03) {
     ctx.globalCompositeOperation = "lighter";
@@ -380,13 +399,18 @@ function drawRays(ctx: CanvasRenderingContext2D, x: number, y: number, radius: n
   }
 }
 
-const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion }> = ({ layout, motion, scene }) => {
+const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; flags: Map<string, HTMLImageElement> }> = ({
+  layout,
+  motion,
+  scene,
+  flags,
+}) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const looks = useMemo<BallLook[]>(
-    () => layout.entrants.map((e) => ({ body: hexToRgb(e.color), dark: hexToRgb(e.dark), code: e.code })),
-    [layout],
+    () => layout.entrants.map((e) => ({ body: hexToRgb(e.color), dark: hexToRgb(e.dark), code: e.code, flag: flags.get(e.code) ?? null })),
+    [layout, flags],
   );
   const hits = useMemo(() => layout.legs.map(pegHits), [layout]);
 
@@ -410,6 +434,13 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion }
     }
     drawCourse(ctx, leg, hits[legIndex] ?? new Map(), cam, frame, value("build"), value("gate"), value("clock"), finishFlash);
 
+    const banner = value("banner");
+    if (banner > 0.001) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = rgba([8, 13, 23], 0.62 * banner);
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "lighter";
+    }
     const s = cam.scale * cam.zoom;
     const r = layout.ballRadius;
     const order = layout.entrants.map((_, e) => e).sort((a, b) => (a === layout.winner ? 1 : b === layout.winner ? -1 : a - b));
@@ -487,7 +518,7 @@ const Race: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion }
 };
 
 export const StatesRaceScene: React.FC<GeneratorSceneProps> = ({ result, motion, scene, layout }) => {
-  useBrandFonts();
+  const fontsReady = useBrandFonts();
   if (result.generator.type !== "states-race") throw new Error(`StatesRaceScene cannot draw a ${result.generator.type} result`);
   checkChannels(motion, scene);
   const parsed = useMemo(() => {
@@ -495,10 +526,15 @@ export const StatesRaceScene: React.FC<GeneratorSceneProps> = ({ result, motion,
     if (!check.success) throw new Error(`The states race needs its layout.json: ${check.error.message}`);
     return check.data;
   }, [layout]);
+  const flags = useFlags(parsed.entrants.map((e) => e.code));
   return (
     <AbsoluteFill style={{ backgroundColor: colors.midnight }}>
-      <Race layout={parsed} motion={motion} scene={scene} />
-      <Overlays layout={parsed} motion={motion} scene={scene} />
+      {fontsReady && flags ? (
+        <>
+          <Race layout={parsed} motion={motion} scene={scene} flags={flags} />
+          <Overlays layout={parsed} motion={motion} scene={scene} flags={flags} />
+        </>
+      ) : null}
     </AbsoluteFill>
   );
 };

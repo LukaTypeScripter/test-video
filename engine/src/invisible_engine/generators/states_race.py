@@ -747,28 +747,28 @@ def _events(p: Plan) -> list[Event]:
                 t = leg.gate + hit.time
                 u = (hit.x - box.left) / (box.right - box.left)
                 if hit.kind == "peg":
-                    add(t, "tick", _value(3 + round(8 * u)), 0.12 + 0.3 * loud, pan_of(hit.x))
+                    add(t, "tick", _value(3 + round(8 * u)), 0.2 + 0.35 * loud, pan_of(hit.x))
                 elif hit.kind == "spinner":
-                    add(t, "click", 0.75, 0.12 + 0.2 * loud, pan_of(hit.x))
+                    add(t, "click", 0.75, 0.2 + 0.25 * loud, pan_of(hit.x))
                 elif hit.kind == "ball":
-                    add(t, "click", 0.5, 0.05 + 0.1 * loud, pan_of(hit.x))
+                    add(t, "click", 0.5, 0.1 + 0.15 * loud, pan_of(hit.x))
                 else:
-                    add(t, "click", 0.3, 0.04 + 0.1 * loud, pan_of(hit.x))
+                    add(t, "click", 0.3, 0.08 + 0.14 * loud, pan_of(hit.x))
         last = k == len(p.legs) - 1
         for place, j in enumerate(leg.run.order):  # each place across the line climbs
             t = leg.gate + float(leg.run.finish[j])
             if last and place == 0:
-                add(t, "chime", 0.0, 1.0)
-                add(t, "click", 1.0, 0.5)
+                add(t, "chime", 0.0, 0.7)  # louder only flattens it under the limiter
+                add(t, "click", 1.0, 0.35)
                 if t - leg.gate >= SWELL_SECONDS:
                     add(t, "swell", 0.0, 0.45)
             else:
-                add(t, "tick", _value(9 + min(place, 5)), 0.55)
-                add(t, "click", 0.9, 0.25)
+                add(t, "tick", _value(9 + min(place, 5)), 0.45)
+                add(t, "click", 0.9, 0.2)
         gap = _out_gap(len(leg.run.eliminated))
         for i, _ in enumerate(leg.run.eliminated):  # the knockouts, a low burst each
-            add(leg.end + gap * i, "tick", _value(i % 2), 0.4)
-            add(leg.end + gap * i, "click", 0.2, 0.35)
+            add(leg.end + gap * i, "tick", _value(i % 2), 0.24)  # quick ones stack: keep them low
+            add(leg.end + gap * i, "click", 0.2, 0.2)
     gap = stagger(len(p.codes), RESET_ROOM)
     for i in range(len(p.codes)):  # back into the opening grid
         add(p.reset_start + SWAP_OUT_S + SWAP_IN_S + gap * i, "tick", _value(5 + i % 7), 0.15)
