@@ -237,10 +237,18 @@ fn jobs(dir: &Path) -> Vec<Value> {
 /// A path inside a Short's folder, from a relative path the UI sent. Refuses `..`, roots and drives.
 fn inside(dir: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);
-    if rel.is_empty() || !rel_path.components().all(|c| matches!(c, Component::Normal(_))) {
+    let plain = |c: Component| matches!(c, Component::Normal(name) if !is_device_name(&name.to_string_lossy()));
+    if rel.is_empty() || !rel_path.components().all(plain) {
         return Err(format!("\"{rel}\" is not a path inside the Short's folder"));
     }
     Ok(dir.join(rel_path))
+}
+
+/// CON, NUL, COM1 and the like name devices on Windows, with any extension.
+fn is_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT")) && matches!(stem.as_bytes().get(3..), Some([b'1'..=b'9'])))
 }
 
 /// A log or report inside a Short's folder, from its end when it is long.
@@ -383,6 +391,9 @@ mod tests {
         assert!(get(shorts.path(), "S0009-missing").unwrap_err().contains("does not exist"));
         assert!(read_text(shorts.path(), "S0006-south-8-doors", "../S0007-broken/x.log").is_err());
         assert!(read_text(shorts.path(), "S0006-south-8-doors", "short.json").is_err());
+        assert!(read_text(shorts.path(), "S0006-south-8-doors", "generated/con.log").is_err());
+        assert!(read_text(shorts.path(), "S0006-south-8-doors", "Com1.md").is_err());
+        assert!(is_device_name("lpt9.log") && !is_device_name("console.log") && !is_device_name("com10.log"));
         assert_eq!(read_text(shorts.path(), "S0006-south-8-doors", "generated/engine.log").unwrap(), "line\n");
         assert!(reveal_path(shorts.path(), "S0006-south-8-doors", Some("C:/Windows")).is_err());
     }
