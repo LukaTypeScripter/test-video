@@ -46,40 +46,49 @@ Branch `step-2-foundation`. Installs need approval at the Step 1 gate.
 
 ### 2A. Setup
 
-- [ ] 2.1 `git init` on `main`; `.gitignore` (node_modules, `.cache`, renders, generated media, `tools.json`, `.env*`); commit the Phase 0 docs; create the step branch
-- [ ] 2.2 `.cache/` folders; `.npmrc` cache on E; `scripts/lib/env.ts` sets `TEMP`, `TMP`, `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` for every child process
-- [ ] 2.3 Record C and E free space. Install a portable FFmpeg to `E:\Apps\ffmpeg` and uv to `E:\Apps\uv`. Write `tools.json`.
-- [ ] 2.4 `npm install` with exact pins; make sure Chrome Headless Shell is downloaded; check C free space again
-- [ ] 2.5 `uv` project in `engine/`: managed Python on E, pinned dependencies, `uv.lock`; check C free space again
-- [ ] 2.6 `npm run doctor`: tool paths and versions, free space, no caches on C
+- [x] 2.1 `git init` on `main`; `.gitignore` (node_modules, `.cache`, renders, generated media, `tools.json`, `.env*`); commit the Phase 0 docs; create the step branch
+- [x] 2.2 `.cache/` folders; `.npmrc` cache on E; `scripts/lib/env.ts` sets `TEMP`, `TMP`, `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` for every child process
+- [x] 2.3 Record C and E free space. Install a portable FFmpeg to `E:\Apps\ffmpeg` and uv to `E:\Apps\uv`. Write `tools.json`.
+- [x] 2.4 `npm install` with exact pins; make sure Chrome Headless Shell is downloaded; check C free space again
+- [x] 2.5 `uv` project in `engine/`: managed Python on E, pinned dependencies, `uv.lock`; check C free space again
+  (installed by `npm run setup:engine`: curl + SHA-256 check + offline uv install, because uv's own downloads stall here)
+- [x] 2.6 `npm run doctor`: tool paths and versions, free space, no caches on C
+  (all checks pass except free space on C, 18.7–19.7 GB against the 20 GB floor; the drop is outside this project)
 
 **Evidence:** `doctor` output; C free space unchanged within noise.
 
 ### 2B. Contracts
 
-- [ ] 2.7 Zod contracts: `GeneratorJob`, `GeneratorResult`, `SoundEvent`, `MediaQaJob`, `MediaQaResult`
-- [ ] 2.8 `npm run contracts`: JSON Schemas and generated Pydantic models; `--check` mode
-- [ ] 2.9 Shared fixtures validated by Vitest and pytest
+- [x] 2.7 Zod contracts: `GeneratorJob`, `GeneratorResult`, `SoundEvent`, `MediaQaJob`, `MediaQaResult`
+- [x] 2.8 `npm run contracts`: JSON Schemas and generated Pydantic models; `--check` mode
+- [x] 2.9 Shared fixtures validated by Vitest and pytest
 
 **Evidence:** both test suites green; `contracts --check` clean.
 
 ### 2C. Python engine
 
-- [ ] 2.10 Package skeleton: `cli.py`, `io/` (motion writer, hashing), logging; pytest, mypy strict and ruff green
-- [ ] 2.11 Sound synthesis v0: click, tick and chime voices; event → stem; circular wrap; peak guard; tests
-- [ ] 2.12 Smoke generator "orbit grid": N objects on closed paths, loop closure asserted, a tick per crossing
+- [x] 2.10 Package skeleton: `cli.py`, `io/` (motion writer, hashing), logging; pytest, mypy strict and ruff green
+- [x] 2.11 Sound synthesis v0: click, tick and chime voices; event → stem; circular wrap; peak guard; tests
+  (peak only: the smoke Short measures −20.2 LUFS against −14; loudness normalization moves to Step 3)
+- [x] 2.12 Smoke generator "orbit grid": N objects on closed paths, loop closure asserted, a tick per crossing
 
 **Evidence:** pytest report; `audio.wav` from the smoke generator.
 
 ### 2D. Composition, render and QA
 
 - [ ] 2.13 Brand tokens and local fonts
+  (tokens done; fonts deferred until a composition shows text — the smoke Short has none)
 - [ ] 2.14 `SatisfyingShort` composition: loads the result, draws instanced meshes from `motion.bin`, plays `audio.wav`, uses `calculateMetadata()` for length, and shows the safe-area guide in Studio only
+  (verified by three smoke renders; the Studio launch is not yet verified)
 - [ ] 2.15 Render pipeline: presets, job records, real progress, ffprobe validation, versioned finals, retry, cancel
-- [ ] 2.16 Media QA v0 in Python: technical, `blackdetect`, `freezedetect`, `silencedetect`, peak, `ebur128`, loop seam; tested against deliberately broken fixtures
+  (verified by the smoke test: standard preset, job records, progress, probe validation, versioned final;
+  not yet exercised: the `render` command, preview preset, `--retry` and Ctrl+C cancel)
+- [x] 2.16 Media QA v0 in Python: technical, `blackdetect`, `freezedetect`, `silencedetect`, peak, `ebur128`, loop seam; tested against deliberately broken fixtures
+  (broken inputs are synthetic probe data, frames and samples in `test_checks.py`, not encoded files)
 - [ ] 2.17 Decide how generated files reach the renderer (public folder vs local file server) from a measurement
+  (decided and working: a local read-only file server; no comparative measurement against copying into `public/` was made)
 - [ ] 2.18 Measurements: ms/frame at 540×960 and 1080×1920 with 100 / 1,000 / 10,000 instances; 30 vs 60 fps cost; disk per Short. Record them in `PROJECT_STATE.md`.
-- [ ] 2.19 `npm run smoke`: generate → render → QA, end to end
+- [x] 2.19 `npm run smoke`: generate → render → QA, end to end
 
 **Gate:** the creator watches the smoke Short on loop and reads its QA report and the measurements.
 
@@ -105,6 +114,48 @@ Per generator:
 - [ ] QA passes
 
 Order: Sorting Machine → Packet Flow → Chip Assembly, each reviewed before the next starts.
+
+**Creator decisions, 2026-12-08:** "create more satisfying video for youtube" started Step 3 with
+the Sorting Machine. The creator then pointed to two reference videos, "14 Oddly Satisfying 2D
+Simulations | 8 Minutes of Pure Satisfaction" (channel 2D Satisfy) and "A ball from 1 to 1,000,000
+When will it reach 1,000,000?" (channel 2D Satisfying), and chose "finish sorting, then sims": the
+next generator family is **2D physics simulations**, ahead of Packet Flow and Chip Assembly. Only the
+titles and channel names of the references could be read (oEmbed); the videos were not watched.
+
+### 3A. Sorting Machine (built 2026-12-08)
+
+- [x] Python generator with tests: bitonic network (sorts every 0-1 input up to 16 and every
+  permutation of 8), determinism, exact loop closure, event ordering, counter, crescendo
+- [x] React Three Fiber renderer: lit chips with additive glow halos, scanline, camera rig, circuit
+  board, flash, vignette; a swap counter in the brand fonts (taken from the counter reference)
+- [x] Sound design pass: wood strikes pitched by value, quiet checks, crescendo into the payoff,
+  sweep run, chord loudest (measured with a short-term level map)
+- [ ] A sandbox composition in Remotion Studio with prop editing (`npm run still` is used instead
+  for look checks)
+- [ ] Two contrasting 20-second previews that look clearly different (one so far: S0002)
+- [x] QA passes: S0002 `final-v002.mp4`, 21 of 21 (see `PROJECT_STATE.md`)
+
+### 3B. 2D physics simulations: Escape Rings (built 2026-12-08)
+
+**Research, 2026-12-08** (creator: "research the internet, see which satisfying video has the most
+views, and let's copy that style"). No ranked list of most-viewed satisfying videos exists in the
+results. The best-documented hit format in 2D satisfying sims is "will the ball escape?": a ball
+bouncing in spinning rings with gaps, notes on each bounce. Know Your Meme traces it to YouTube
+Shorts, November 2023; search summaries report one video at about 67 million views in four months
+and a Short at about 4.4 million in three. Second-hand figures: the pages and YouTube's view counts
+could not be fetched. Other formats found: marble races (Jelle's Marble Runs, about 1.5 million
+subscribers), weapon-ball battles (2025), brick-breaker sims. The style is copied, not any video:
+own physics, look and melody; no copied songs, characters or branding. Familiar public-domain
+melodies (the trend's other hook) would need chromatic notes in the sound contract: not done.
+
+- [x] Python generator with tests: fixed-step physics with exact contact, seeded search for a
+  throw that fills the loop (hook escape in 0.6–2.4 s, even spacing), exact loop closure
+- [x] 2D renderer: canvas neon rings, shards, streaked ball, bounce counter with a pip per ring
+- [x] Sound design pass: bounce melody climbing an octave, break strikes, chord at the last escape,
+  rising run as the rings redraw; level map checked (S0003)
+- [ ] A sandbox composition in Remotion Studio with prop editing (stills used instead)
+- [ ] Two contrasting previews (one so far: S0003)
+- [x] QA passes: S0003 `final-v001.mp4`, 21 of 21 on the first render (see `PROJECT_STATE.md`)
 
 **Gate:** the creator approves look and sound for each generator.
 

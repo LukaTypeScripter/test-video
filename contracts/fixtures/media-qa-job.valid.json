@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "S0001-qa-final-v001",
+  "mode": "full",
+  "renderPath": "E:/engine-editor/shorts/S0001-example/output/final-v001.mp4",
+  "generatedAudioPath": null,
+  "expected": { "width": 1080, "height": 1920, "fps": 30, "durationInFrames": 600, "loop": true, "hasAudio": true },
+  "thresholds": {
+    "loudnessTargetLufs": -14,
+    "loudnessToleranceLu": 3,
+    "maxSilenceSeconds": 2,
+    "maxFreezeSeconds": 1,
+    "clippingWarnDbfs": -0.5
+  },
+  "ffmpegPath": "E:/Apps/ffmpeg/bin/ffmpeg.exe",
+  "ffprobePath": "E:/Apps/ffmpeg/bin/ffprobe.exe",
+  "outputPath": "E:/engine-editor/shorts/S0001-example/qa/work/final-v001.media.json"
+}

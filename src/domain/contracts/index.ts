@@ -1,0 +1,19 @@
+import { EventsFile, GeneratorJob, GeneratorResult, StatesRaceLayout } from "./generator.ts";
+import { MediaQaJob, MediaQaResult } from "./media-qa.ts";
+
+export * from "./common.ts";
+export * from "./generator.ts";
+export * from "./media-qa.ts";
+
+/**
+ * Top-level documents exchanged with the Python engine. Each one becomes a JSON Schema definition
+ * and a generated Pydantic model. Schemas they reference are exported too, under their own ids.
+ */
+export const CONTRACT_DOCUMENTS = {
+  GeneratorJob,
+  GeneratorResult,
+  EventsFile,
+  StatesRaceLayout,
+  MediaQaJob,
+  MediaQaResult,
+} as const;

@@ -967,6 +967,14 @@ The MVP should export publishing assets and provide a checklist. YouTube upload 
 
 Never automatically publish, schedule, or change a public video without explicit user authorization.
 
+**Creator decision, 2026-12-08:** the YouTube upload integration is approved ("can you upload
+videos? act as my YouTube manager" → "yes"). Claude uploads a Short only after the creator has
+approved that exact render (recorded with `npm run approve`, quoting the creator) and it passed QA,
+and always as **Private**, through the official YouTube Data API with the creator's own OAuth
+sign-in (`docs/YOUTUBE_SETUP.md`). Only the creator makes a video public, schedules it or changes
+a public video. Claude also writes titles, descriptions, tags and cover images, and reads the
+channel's numbers through the YouTube Analytics API.
+
 ---
 
 # 16. Suggested technical architecture
@@ -1600,8 +1608,9 @@ seed and engine version produce identical output.
 ## 26.4 Workflow
 
 Choose generator and parameters → generate → preview → review → final render → QA (including loop seam
-and sound checks) → creator approval → publishing package → **creator uploads manually** → creator
-records real performance numbers.
+and sound checks) → publishing package (title, description, tags, cover) → creator approval →
+Claude uploads as **Private** (or the creator uploads by hand) → **the creator makes it public** →
+real performance numbers recorded from YouTube Analytics or Studio.
 
 ## 26.5 Virality
 

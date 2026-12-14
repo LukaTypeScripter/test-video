@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 
 # Local machine configuration and secrets
+.secrets/
 tools.json
 .env
 .env.*
@@ -18,6 +19,9 @@ tools.json
 shorts/*/generated/
 shorts/*/previews/
 shorts/*/output/
+shorts/*/qa/work/
+# The smoke test rebuilds this Short on every run
+shorts/S0000-smoke/
 episodes/*/previews/
 episodes/*/output/
 bench/

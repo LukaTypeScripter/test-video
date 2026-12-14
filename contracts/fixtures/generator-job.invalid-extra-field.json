@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "S0001-gen",
+  "generator": { "type": "orbit-grid", "rings": 4, "perRing": 6, "maxRadius": 2.2 },
+  "seed": 7,
+  "fps": 30,
+  "durationInFrames": 60,
+  "width": 1080,
+  "height": 1920,
+  "loop": true,
+  "audio": {
+    "sampleRate": 48000,
+    "loudnessLufs": -14,
+    "truePeakDbtp": -1.5,
+    "design": { "key": { "tonic": "D", "scale": "major-pentatonic" }, "material": "glass", "reverb": 0.3 }
+  },
+  "outputDir": "E:/engine-editor/shorts/S0001-example/generated",
+  "colour": "blue"
+}
