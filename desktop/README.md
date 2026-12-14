@@ -6,7 +6,20 @@ Short is still its folder in `shorts/`, and anything the CLI can do still works 
 
 ## Run it
 
-From the repository root:
+You need, besides the engine set up as for the CLI (`npm run doctor` passes):
+
+- Node 24 on PATH (or `INVISIBLE_LAYER_NODE` pointing at node.exe)
+- Rust 1.92 or newer, with the MSVC toolchain: Visual Studio Build Tools with "Desktop development
+  with C++" (Tauri's [Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows))
+- WebView2, which Windows 11 already has
+
+The app is its own package. Install its dependencies once:
+
+```sh
+cd desktop && npm install
+```
+
+Then, from the repository root:
 
 ```sh
 npm run desktop          # dev: Vite on localhost:1420 plus the Rust shell, hot reload
@@ -14,11 +27,8 @@ npm run desktop:build    # the Windows installer (NSIS), in desktop/src-tauri/ta
 ```
 
 Or from `desktop/`: `npm run app` and `npm run app:build`. The first build compiles the Rust side
-(about 3 minutes); later ones take seconds. The Cargo cache and the build output stay on drive E
-(`.cache/cargo`, `desktop/src-tauri/target`).
-
-You need Node 24 on PATH (or `INVISIBLE_LAYER_NODE` pointing at node.exe), Rust 1.92 or newer, and
-the engine set up as for the CLI (`npm run doctor` passes).
+(about 3 minutes); later ones take seconds. The Cargo cache and the build output stay inside the
+repository (`.cache/cargo`, `desktop/src-tauri/target`), on whatever drive it is on.
 
 ## Where it finds the engine
 
@@ -49,6 +59,10 @@ see `scripts/lib/parent-cancel.ts`). A render stops Remotion and records its job
 A script that has not stopped after 20 seconds is ended, together with everything it started
 (each task runs in a Windows job object). A second cancel ends it at once. Closing the window while
 work runs asks first.
+
+A running upload has no Cancel: YouTube may already hold the video, and a script stopped before it
+records the video id in `short.json` would leave a copy the engine does not know about. A queued
+upload can still be removed, and quitting warns before it stops one.
 
 ## The gates
 

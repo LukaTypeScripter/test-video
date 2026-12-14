@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T00:00:00Z",
+  "title": "Design System: INVISIBLE LAYER Studio",
+  "extensions": {
+    "colorMeta": {
+      "midnight": { "role": "neutral", "displayName": "Midnight", "canonical": "oklch(15.9% 0.023 263.2)", "tonalRamp": ["#060b15", "#1f2530", "#3c424f", "#5a616f", "#7b8391", "#9ea5b4", "#c1c9d9", "#e6efff"] },
+      "deep-navy": { "role": "neutral", "displayName": "Deep Navy", "canonical": "oklch(22.2% 0.039 259.9)", "tonalRamp": ["#030b1b", "#1a2538", "#364257", "#546278", "#75839a", "#97a6be", "#bbcae3", "#e6efff"] },
+      "panel": { "role": "neutral", "displayName": "Panel", "canonical": "oklch(23.0% 0.041 259.3)", "tonalRamp": ["#030b1c", "#192539", "#354358", "#536279", "#74839b", "#96a6bf", "#bacae4", "#e5efff"] },
+      "elevated-panel": { "role": "neutral", "displayName": "Elevated Panel", "canonical": "oklch(26.6% 0.045 256.9)", "tonalRamp": ["#010b1d", "#17263a", "#33435a", "#51627b", "#72849d", "#94a7c1", "#b7cbe7", "#e5effe"] },
+      "electric-blue": { "role": "primary", "displayName": "Electric Blue", "canonical": "oklch(60.4% 0.215 260.5)", "tonalRamp": ["#000825", "#002059", "#003994", "#0256d2", "#307afa", "#6fa4fe", "#abcaff", "#e6efff"] },
+      "cyan": { "role": "secondary", "displayName": "Cyan", "canonical": "oklch(78.9% 0.138 187.1)", "tonalRamp": ["#000f0d", "#022c29", "#064d48", "#0f7069", "#19968c", "#0fbeb2", "#31e6d8", "#b8fff6"] },
+      "ice-blue": { "role": "tertiary", "displayName": "Ice Blue", "canonical": "oklch(89.6% 0.081 215.7)", "tonalRamp": ["#000e12", "#012a33", "#034a58", "#166c7e", "#408fa1", "#65b2c5", "#89d7eb", "#d3f6ff"] },
+      "white": { "role": "neutral", "displayName": "White", "canonical": "oklch(97.7% 0.011 274.9)", "tonalRamp": ["#0a0b10", "#23252a", "#404248", "#5f6168", "#808289", "#a3a5ac", "#c7c9d0", "#eceef6"] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "oklch(73.3% 0.037 256.4)", "tonalRamp": ["#030b1a", "#192637", "#354356", "#546276", "#748499", "#97a6bc", "#bacbe1", "#e5f0fe"] },
+      "border": { "role": "neutral", "displayName": "Border", "canonical": "oklch(34.5% 0.054 256.2)", "tonalRamp": ["#000a20", "#12253f", "#2f435f", "#4d6380", "#6d84a3", "#8fa7c7", "#b3cbed", "#e4f0ff"] },
+      "success": { "role": "status", "displayName": "Success", "canonical": "oklch(75.1% 0.159 159.7)", "tonalRamp": ["#000f06", "#002e1a", "#004f31", "#03744a", "#089a65", "#1bc281", "#55e8a4", "#c4fedd"] },
+      "warning": { "role": "status", "displayName": "Warning", "canonical": "oklch(82.1% 0.126 74.9)", "tonalRamp": ["#130900", "#352000", "#5a3b01", "#835704", "#ae7509", "#d3983e", "#f9bd65", "#feebd3"] },
+      "danger": { "role": "status", "displayName": "Danger", "canonical": "oklch(70.7% 0.187 15.1)", "tonalRamp": ["#1e0004", "#4a0314", "#7d0828", "#b2133d", "#db435d", "#fc7282", "#ffb1b6", "#fee8e9"] },
+      "primary-fill": { "role": "primary", "displayName": "Primary Fill", "canonical": "color-mix(in srgb, var(--electric-blue) 80%, #000)", "resolved": "#2060CC", "tonalRamp": ["#000826", "#012058", "#033a92", "#1959c5", "#3d7dec", "#71a4fc", "#accafd", "#e6efff"] },
+      "primary-hover": { "role": "primary", "displayName": "Primary Hover", "canonical": "color-mix(in srgb, var(--electric-blue) 90%, #000)", "resolved": "#246CE6", "tonalRamp": ["#000825", "#012058", "#033a91", "#0957cf", "#337bf7", "#71a4fb", "#accafd", "#e6effe"] },
+      "well": { "role": "neutral", "displayName": "Well", "canonical": "color-mix(in oklab, var(--midnight) 70%, #000)", "resolved": "#03050A", "tonalRamp": ["#080b12", "#21252d", "#3d424a", "#5c616a", "#7d838c", "#a0a5af", "#c4c9d3", "#e9eff9"] },
+      "line": { "role": "neutral", "displayName": "Line", "canonical": "color-mix(in oklab, var(--border) 70%, var(--panel))", "resolved": "#1F314A", "tonalRamp": ["#000a20", "#14253e", "#30435d", "#4f637e", "#6f84a1", "#91a7c5", "#b4cbeb", "#e5f0ff"] },
+      "hover": { "role": "neutral", "displayName": "Hover", "canonical": "color-mix(in oklab, var(--elevated-panel) 70%, var(--border))", "resolved": "#1B2C43", "tonalRamp": ["#010b1f", "#15263c", "#31435b", "#4f637d", "#70849f", "#92a7c3", "#b5cbe9", "#e5f0ff"] },
+      "text-2": { "role": "neutral", "displayName": "Text 2", "canonical": "color-mix(in oklab, var(--white) 82%, var(--muted))", "resolved": "#E4E9F3", "tonalRamp": ["#080b11", "#21252c", "#3e424a", "#5d616a", "#7e828b", "#a0a5ae", "#c4c9d3", "#eaeff9"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Screen title and the Short's title (h1). One per screen; nothing in the chrome is larger." },
+      "title": { "displayName": "Title", "purpose": "Panel and section headings (h2)." },
+      "title-sm": { "displayName": "Title Small", "purpose": "Card titles (two-line clamp) and generator tile names." },
+      "body": { "displayName": "Body", "purpose": "All running UI text; tabular numbers globally; subtitles cap at 72ch." },
+      "body-sm": { "displayName": "Body Small", "purpose": "Small buttons, segmented options, back link, secondary lines." },
+      "label": { "displayName": "Label", "purpose": "Field labels, in text-2." },
+      "meta": { "displayName": "Meta", "purpose": "Card meta, station detail, hints, errors, table headers." },
+      "mono": { "displayName": "Mono", "purpose": "Logs and saved text reports." },
+      "mono-id": { "displayName": "Mono Id", "purpose": "Short ids, in ice blue (13px large variant)." },
+      "timecode": { "displayName": "Timecode", "purpose": "Player readout; frame count 11.5px muted beneath." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "The INVISIBLE LAYER name in the rail only; the only tracked caps in the app." }
+    },
+    "shadows": [
+      { "name": "card-lift", "value": "0 10px 24px -12px rgb(0 0 0 / 0.7)", "purpose": "Library card under the pointer, with translateY(-2px); lift removed under reduced motion." },
+      { "name": "notice", "value": "0 12px 30px -10px rgb(0 0 0 / 0.8)", "purpose": "Toasts in the bottom-right stack." },
+      { "name": "dialog", "value": "0 24px 60px -16px rgb(0 0 0 / 0.85)", "purpose": "Native dialog; backdrop rgb(4 7 13 / 0.72), no blur." },
+      { "name": "video-stage", "value": "0 0 0 1px var(--line), 0 20px 40px -24px rgb(0 0 0 / 0.9)", "purpose": "The review player's 9:16 stage." },
+      { "name": "segment-on", "value": "0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--line)", "purpose": "Selected option of a segmented control." },
+      { "name": "focus-halo", "value": "0 0 0 3px color-mix(in oklab, var(--electric-blue) 25%, transparent)", "purpose": "Focused input, select and prefixed input, with an electric-blue border." },
+      { "name": "running-halo", "value": "inset 0 0 0 2px var(--tone), 0 0 0 4px color-mix(in oklab, var(--electric-blue) 25%, transparent)", "purpose": "Running station node; pulses to 7px at 8% over 1.6s." },
+      { "name": "ring", "value": "0 0 0 1px var(--line)", "purpose": "Hairline edge on images, stills, the cover and the brand mark." },
+      { "name": "focus-ring", "value": "outline: 2px solid var(--electric-blue); outline-offset: 2px; border-radius: 4px", "purpose": "Every :focus-visible element; tiles draw it via :has(input:focus-visible)." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The single easing for every transition and entry." },
+      { "name": "duration-color", "value": "150ms", "purpose": "Background, border, colour and opacity changes on controls, rows and tiles." },
+      { "name": "duration-move", "value": "200ms", "purpose": "Card lift and notice rise (6px, fade in)." },
+      { "name": "duration-state", "value": "250ms", "purpose": "Station node and track state changes; progress bar width." },
+      { "name": "pulse", "value": "1.6s ease-in-out infinite", "purpose": "Running station halo only." },
+      { "name": "sweep", "value": "1.4s var(--ease) infinite", "purpose": "Indeterminate progress bar (32% segment)." },
+      { "name": "spin", "value": "0.9s linear infinite", "purpose": "Spinner icons while work runs." },
+      { "name": "reduced-motion", "value": "animation-duration: 0.01ms; animation-iteration-count: 1; transition-duration: 0.01ms", "purpose": "Applied to everything under prefers-reduced-motion: reduce; card lift removed." }
+    ],
+    "breakpoints": [
+      { "name": "window-min", "value": "1120px x 720px" },
+      { "name": "narrow", "value": "max-width: 1320px" },
+      { "name": "screen-max", "value": "1560px" }
+    ],
+    "browserSurfaces": {
+      "scrollbar": "11px; transparent track; thumb var(--border) inset by a 3px transparent border, 8px radius; hover 40% toward muted",
+      "selection": "background color-mix(in oklab, var(--electric-blue) 45%, transparent); color var(--white)",
+      "caret": "var(--cyan)",
+      "colorScheme": "dark; accent-color var(--electric-blue); range inputs var(--cyan)"
+    },
+    "icons": { "library": "lucide-react", "sizes": "14 to 18px in chrome; 10 to 11px marks inside station nodes", "color": "inherits currentColor" }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action per view, on the step that moves the Short on.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New Short</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--border, #263A55); background: var(--elevated-panel, #17263B); color: var(--white, #F5F7FF); font: 500 13.5px/1.45 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms cubic-bezier(0.16,1,0.3,1), opacity 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary { background: color-mix(in srgb, var(--electric-blue, #2878FF) 80%, #000); border-color: transparent; } .ds-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--electric-blue, #2878FF) 90%, #000); } .ds-btn:focus-visible { outline: 2px solid var(--electric-blue, #2878FF); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary actions: elevated panel with a border hairline.",
+      "html": "<button class=\"ds-btn-default\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M12 3v12\"/></svg>Upload as Private...</button>",
+      "css": ".ds-btn-default { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--border, #263A55); background: var(--elevated-panel, #17263B); color: var(--white, #F5F7FF); font: 500 13.5px/1.45 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-default:hover { background: color-mix(in oklab, var(--elevated-panel, #17263B) 70%, var(--border, #263A55)); } .ds-btn-default:focus-visible { outline: 2px solid var(--electric-blue, #2878FF); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-weight actions in headers and panel heads.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg>Folder</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: color-mix(in oklab, var(--white, #F5F7FF) 82%, var(--muted, #9AAAC0)); font: 500 13.5px/1.45 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-ghost:hover { background: var(--elevated-panel, #17263B); color: var(--white, #F5F7FF); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--electric-blue, #2878FF); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled control in the well: label row with a mono counter aside, one note below (error replaces hint).",
+      "html": "<div class=\"ds-field\"><span class=\"ds-field-label\"><label for=\"ds-title\">Title</label><span class=\"ds-counter\">16/100</span></span><input id=\"ds-title\" class=\"ds-input\" value=\"Desktop app test\" aria-describedby=\"ds-title-note\"><span id=\"ds-title-note\" class=\"ds-field-hint\">Shown on YouTube under the video.</span></div>",
+      "css": ".ds-field { display: grid; gap: 6px; font: 400 13.5px/1.45 Inter, system-ui, sans-serif; color: var(--white, #F5F7FF); } .ds-field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 500; color: color-mix(in oklab, var(--white, #F5F7FF) 82%, var(--muted, #9AAAC0)); } .ds-counter { font: 400 11.5px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted, #9AAAC0); } .ds-input { width: 100%; min-height: 34px; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border, #263A55); background: color-mix(in oklab, var(--midnight, #080D17) 70%, #000); color: var(--white, #F5F7FF); font: inherit; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), box-shadow 150ms cubic-bezier(0.16,1,0.3,1); } .ds-input:hover { border-color: color-mix(in oklab, var(--border, #263A55) 60%, var(--muted, #9AAAC0)); } .ds-input:focus { outline: none; border-color: var(--electric-blue, #2878FF); box-shadow: 0 0 0 3px color-mix(in oklab, var(--electric-blue, #2878FF) 25%, transparent); } .ds-field-hint { font-size: 12px; color: var(--muted, #9AAAC0); } .ds-field-error { font-size: 12px; color: var(--danger, #FF657A); }"
+    },
+    {
+      "name": "Badges",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Status pills driven by one --tone: success, warning, danger, info, neutral.",
+      "html": "<span class=\"ds-badge ds-badge-success\">QA passed</span> <span class=\"ds-badge ds-badge-warning\">QA warnings</span> <span class=\"ds-badge ds-badge-danger\">QA failed</span> <span class=\"ds-badge ds-badge-info\">Running</span> <span class=\"ds-badge\">Not checked</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font: 500 11.5px/1 Inter, system-ui, sans-serif; white-space: nowrap; --tone: var(--muted, #9AAAC0); color: color-mix(in oklab, var(--tone) 92%, var(--white, #F5F7FF)); background: color-mix(in oklab, var(--tone) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 28%, transparent); } .ds-badge-success { --tone: var(--success, #2ECC8A); } .ds-badge-warning { --tone: var(--warning, #F4B860); } .ds-badge-danger { --tone: var(--danger, #FF657A); } .ds-badge-info { --tone: var(--ice-blue, #9DEBFF); }"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Rail navigation: 36px rows; active fills elevated panel with a line inset and a cyan icon.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item is-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2\"/><path d=\"M7 2v20\"/><path d=\"M17 2v20\"/></svg><span>Shorts</span></button><button class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>New Short</span></button><button class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/></svg><span>Tasks</span><span class=\"ds-nav-badge\">2</span></button></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 2px; width: 208px; padding: 12px; background: var(--deep-navy, #101B2D); } .ds-nav-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: color-mix(in oklab, var(--white, #F5F7FF) 82%, var(--muted, #9AAAC0)); font: 500 13.5px/1.45 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-nav-item span:first-of-type { flex: 1; } .ds-nav-item svg { color: var(--muted, #9AAAC0); } .ds-nav-item:hover, .ds-nav-item.is-active { background: var(--elevated-panel, #17263B); color: var(--white, #F5F7FF); } .ds-nav-item.is-active { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border, #263A55) 70%, var(--panel, #111D30)); } .ds-nav-item.is-active svg { color: var(--cyan, #00D6C9); } .ds-nav-item:focus-visible { outline: 2px solid var(--electric-blue, #2878FF); outline-offset: 2px; } .ds-nav-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: color-mix(in srgb, var(--electric-blue, #2878FF) 80%, #000); color: var(--white, #F5F7FF); font: 500 11.5px/20px 'IBM Plex Mono', ui-monospace, monospace; text-align: center; }"
+    },
+    {
+      "name": "Station Line",
+      "kind": "custom",
+      "refersTo": "station-node",
+      "description": "Signature: six stations whose 2px track lights as each step is confirmed; done, warn, fail, running and todo states.",
+      "html": "<ol class=\"ds-stations\"><li class=\"ds-station is-warn\"><span class=\"ds-node\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg></span><span class=\"ds-label\">Generated</span><span class=\"ds-detail\">1 engine warning</span></li><li class=\"ds-station is-done\"><span class=\"ds-node\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-label\">Preview</span><span class=\"ds-detail\">preview.mp4</span></li><li class=\"ds-station is-fail\"><span class=\"ds-node\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></span><span class=\"ds-label\">Final</span><span class=\"ds-detail\">render failed</span></li><li class=\"ds-station is-running\"><span class=\"ds-node\"></span><span class=\"ds-label\">QA</span><span class=\"ds-detail\">checking 7 of 21</span></li><li class=\"ds-station is-todo\"><span class=\"ds-node\"></span><span class=\"ds-label\">Approved</span><span class=\"ds-detail\">Not approved</span></li><li class=\"ds-station is-todo\"><span class=\"ds-node\"></span><span class=\"ds-label\">Uploaded</span><span class=\"ds-detail\">Not uploaded</span></li></ol>",
+      "css": ".ds-stations { --node: 16px; list-style: none; margin: 0; padding: 14px 18px 12px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--panel, #111D30); border: 1px solid color-mix(in oklab, var(--border, #263A55) 70%, var(--panel, #111D30)); border-radius: 10px; font: 400 13.5px/1.45 Inter, system-ui, sans-serif; } .ds-station { position: relative; display: grid; grid-template-rows: var(--node) auto auto; justify-items: start; gap: 6px; min-width: 0; --tone: var(--border, #263A55); } .ds-station:not(:first-child)::before { content: ''; position: absolute; top: calc(var(--node) / 2 - 1px); left: calc(-100% + var(--node) + 6px); width: calc(100% - var(--node) - 12px); height: 2px; border-radius: 1px; background: var(--border, #263A55); transition: background-color 250ms cubic-bezier(0.16,1,0.3,1); } .ds-station.is-done { --tone: var(--cyan, #00D6C9); } .ds-station.is-warn { --tone: var(--warning, #F4B860); } .ds-station.is-fail { --tone: var(--danger, #FF657A); } .ds-station.is-running { --tone: var(--electric-blue, #2878FF); } .ds-station.is-done::before, .ds-station.is-warn::before, .ds-station.is-fail::before { background: color-mix(in oklab, var(--tone) 60%, var(--border, #263A55)); } .ds-node { width: var(--node); height: var(--node); border-radius: 50%; display: grid; place-items: center; color: var(--midnight, #080D17); background: var(--midnight, #080D17); box-shadow: inset 0 0 0 2px var(--tone); transition: background-color 250ms cubic-bezier(0.16,1,0.3,1), box-shadow 250ms cubic-bezier(0.16,1,0.3,1); } .is-done .ds-node, .is-warn .ds-node, .is-fail .ds-node { background: var(--tone); box-shadow: none; } .is-running .ds-node { box-shadow: inset 0 0 0 2px var(--tone), 0 0 0 4px color-mix(in oklab, var(--electric-blue, #2878FF) 25%, transparent); animation: ds-pulse 1.6s ease-in-out infinite; } @keyframes ds-pulse { 50% { box-shadow: inset 0 0 0 2px var(--tone), 0 0 0 7px color-mix(in oklab, var(--electric-blue, #2878FF) 8%, transparent); } } .ds-label { font-weight: 500; font-size: 13px; color: var(--white, #F5F7FF); } .is-todo .ds-label { color: var(--muted, #9AAAC0); } .ds-detail { font-size: 12px; color: var(--muted, #9AAAC0); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .is-warn .ds-detail { color: var(--warning, #F4B860); } .is-fail .ds-detail { color: var(--danger, #FF657A); } .is-running .ds-detail { color: var(--ice-blue, #9DEBFF); } @media (prefers-reduced-motion: reduce) { .ds-node, .ds-station::before { transition: none; } .is-running .ds-node { animation: none; } }"
+    },
+    {
+      "name": "Panel with Log",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Tonal panel with a Space Grotesk title and a mono log in the well; stderr lines in danger.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-panel-head\"><h2>Render log</h2><span class=\"ds-badge-info\">Rendering</span></div><div class=\"ds-log\" role=\"log\" tabindex=\"0\"><div>Bundling composition ShortsStatesRace</div><div>Rendered 412/900 frames</div><div class=\"is-err\">warn: audio track resampled to 48 kHz</div></div></section>",
+      "css": ".ds-panel { display: grid; gap: 12px; padding: 14px 16px 16px; border: 1px solid color-mix(in oklab, var(--border, #263A55) 70%, var(--panel, #111D30)); border-radius: 10px; background: var(--panel, #111D30); color: var(--white, #F5F7FF); font: 400 13.5px/1.45 Inter, system-ui, sans-serif; } .ds-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; } .ds-panel h2 { margin: 0; font: 600 15px/1.3 'Space Grotesk', Inter, sans-serif; letter-spacing: -0.01em; } .ds-badge-info { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11.5px; font-weight: 500; color: color-mix(in oklab, var(--ice-blue, #9DEBFF) 92%, var(--white, #F5F7FF)); background: color-mix(in oklab, var(--ice-blue, #9DEBFF) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ice-blue, #9DEBFF) 28%, transparent); } .ds-log { margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--border, #263A55) 70%, var(--panel, #111D30)); border-radius: 7px; background: color-mix(in oklab, var(--midnight, #080D17) 70%, #000); font: 400 12px/1.55 'IBM Plex Mono', ui-monospace, monospace; color: color-mix(in oklab, var(--white, #F5F7FF) 82%, var(--muted, #9AAAC0)); white-space: pre-wrap; } .ds-log .is-err { color: color-mix(in oklab, var(--danger, #FF657A) 70%, var(--white, #F5F7FF)); } .ds-log:focus-visible { outline: 2px solid var(--electric-blue, #2878FF); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Track",
+    "overview": "The studio is a night-shift production console for one creator. Everything sits on near-black navy surfaces at low contrast to each other, and colour is spent only where a state lives: a station that is done, a check that warns, a job that is running, the one action that moves a Short on. Read any screen and the lit parts are the facts; the dark parts are furniture. The signature is the station line, a six-node track (Generated, Preview, Final, QA, Approved, Uploaded) whose segments light as the engine's own files confirm each step.\n\nDensity is deliberate: 13.5px Inter body, 34px controls, 14 to 18px gaps, a 232px rail and a single main column capped at 1560px. The app is an Operate surface in a single desktop window (minimum 1120 x 720), so it has no hero, no marketing scale and no decorative imagery; the only pictures are the Shorts themselves, shown 9:16 on true black. Type is three faces with fixed jobs: Space Grotesk names things, Inter does the work, IBM Plex Mono carries anything a machine wrote (ids, timecodes, frame counts, file names, logs).\n\nDepth is tonal, not shadowed. Surfaces step from midnight to deep navy to panel to elevated panel, edged by a 1px line that is itself a mix of border and panel. Shadows appear only on things that float (notices, dialog), on the video stage, and on a card being hovered.",
+    "keyCharacteristics": [
+      "Dark, flat, tonal layering; 1px hairline edges everywhere.",
+      "Accent colour is state, never decoration.",
+      "Mono for machine output only; Inter for everything a person reads.",
+      "One signature component: the station line, in full and compact forms.",
+      "150ms colour transitions, 200 to 250ms for movement and state; all of it collapses under reduced motion.",
+      "Lucide icons only, at 14 to 18px, inheriting text colour."
+    ],
+    "rules": [
+      { "name": "The State Is The Colour Rule", "body": "Accent hues appear only to report state or to mark the current selection and focus. A surface with nothing happening on it is navy and white.", "section": "colors" },
+      { "name": "The Tone Variable Rule", "body": "Status components (badge, callout, station) set one `--tone` and derive everything from it: text at 92% tone into white, fill at 15% (badge) or 9% (callout), edge at 28% to 35%. Add a status by setting a tone, never by hand-picking a new tint.", "section": "colors" },
+      { "name": "The Tokens Live In The Engine Rule", "body": "Brand values are changed only in `src/brand/tokens.ts`; the `:root` values in `styles.css` are fallbacks until `brand.ts` runs. Derived colours are `color-mix()` over the variables, never new hex.", "section": "colors" },
+      { "name": "The Machine Wrote It Rule", "body": "IBM Plex Mono is allowed only for values a machine produced or reads back: Short ids, timecodes, frame counts, character and byte counters, file and render names (`final-v001`, `upload.json`), numeric facts (`15.0 s`, `30 fps`, `seed 7`), task meta, segment counts, the playback rate and logs. Labels, sentences, buttons and headings are never mono.", "section": "typography" },
+      { "name": "The Small Scale Rule", "body": "Nothing in the app chrome is larger than 24px. Headings inside panels stay at 15px.", "section": "typography" },
+      { "name": "The Flat Until It Floats Rule", "body": "Panels, tables and forms never carry a drop shadow. Only what floats (notice, dialog), the video stage and a hovered card do.", "section": "elevation" },
+      { "name": "The No Glass Rule", "body": "No `backdrop-filter`, no blur. Translucency is a plain tint over what is behind it (dialog backdrop, player error veil, safe-zone label).", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** take brand colours and fonts only from `src/brand/tokens.ts` through `brand.ts`, and derive any new shade with `color-mix()` over those variables.",
+      "**Do** put every typed value and every log in the well; edge controls with `border` and containers with `line`.",
+      "**Do** report status through a `--tone`: badge, callout or station, always with the state in words.",
+      "**Do** use IBM Plex Mono only for ids, timecodes, frame counts, counters, file and render names, numeric facts and logs.",
+      "**Do** keep one primary button per view, on the action that moves the Short to its next station.",
+      "**Do** wire every form control through `Field`: a real label, one note (error replaces hint), `aria-describedby` and `aria-invalid`.",
+      "**Do** keep state transitions between 150ms and 250ms on the shared ease, and make every animation stop under reduced motion.",
+      "**Do** use lucide icons at 14 to 18px, inheriting the text colour.",
+      "**Do** show Shorts at 9:16 on pure black."
+    ],
+    "donts": [
+      "**Don't** put eyebrow or kicker labels (small uppercase tracked text) above headings; the only tracked caps in the app is the rail wordmark.",
+      "**Don't** add hero metrics or big-number tiles; counts live in segmented controls, badges and mono meta lines.",
+      "**Don't** use gradient text, decorative gradients or glows; the only gradients are functional (select chevron, scrubber fill, empty-poster and safe-zone hatches).",
+      "**Don't** use glass: no `backdrop-filter`, no blur.",
+      "**Don't** put a coloured side border wider than 1px on a card, row, callout or notice; 2px strokes are for the tab underline, the station track and rings, and focus.",
+      "**Don't** use emoji or glyph characters as icons; use lucide.",
+      "**Don't** drop a shadow on a panel, table or form; depth is tonal.",
+      "**Don't** set anything in the app chrome larger than 24px, or a panel heading larger than 15px.",
+      "**Don't** set sentences, labels or buttons in mono."
+    ]
+  }
+}
