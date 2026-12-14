@@ -137,6 +137,10 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
   };
   process.once("SIGINT", onCancel);
   const stopListening = onParentCancel(onCancel);
+  // Browser, bundle and composition do not take the cancel signal: stop between them.
+  const stopIfCancelled = (): void => {
+    if (cancelled) throw new Error("Cancelled by the creator");
+  };
   const server = await startFileServer(REPO_ROOT, SERVED_FOLDERS);
   let mark = Date.now();
   const lap = (stage: string): void => {
@@ -149,8 +153,10 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
     record.update({ status: "preparing", stage: "browser", startedAt: new Date().toISOString() });
     await ensureBrowser();
     lap("browser");
+    stopIfCancelled();
     const serveUrl = await getServeUrl(() => record.update({ stage: "bundling" }));
     lap("bundle");
+    stopIfCancelled();
     const inputProps = { resultUrl: server.urlFor(paths.resultFile), showSafeArea: false, result: null };
     record.log(`resultUrl ${inputProps.resultUrl}`);
 
@@ -164,6 +170,7 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
       logLevel: "warn",
     });
     lap("select");
+    stopIfCancelled();
 
     record.update({ status: "rendering", stage: "rendering frames" });
     let lastWrite = 0;
