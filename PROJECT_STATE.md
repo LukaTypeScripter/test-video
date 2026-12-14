@@ -4,8 +4,8 @@
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** the creator watches S0006 `south-8-doors` (`final-v001.mp4`) and decides whether it
-goes up. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
+**Next action:** S0006 goes public on its own on 2026-12-15 at 12:00 PM New York time (17:00 UTC). Once
+it is live, pin a comment asking which state viewers root for. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
 after upload; YouTube Analytics had no watch-time numbers yet.
 
 ## Daily plan and S0006 (2026-12-14)
@@ -26,7 +26,12 @@ after upload; YouTube Analytics had no watch-time numbers yet.
   in leg 1), 6 lead changes, a glass floor breaking every leg; Alabama leads the final, and North Carolina wins.
   Loop closure 0, -14.0 LUFS, limiter cut 3.0 dB. `final-v001.mp4` 1080x1920 rendered in 41.6 s,
   **QA pass, 21 of 21** (loop seam 0.43x a typical step). `upload.json` drafted (not made for kids,
-  as the creator set for S0005). Not approved, not uploaded.
+  as the creator set for S0005).
+- Creator: "upload it but schadule it for tommorow". Approved with `npm run approve`; uploaded by API in
+  13.8 s as Private: video `dwA7MPR2zCE`. In Studio (connected Chrome), scheduled for Dec 15, 2026,
+  9:00 PM GMT+4 = 12:00 PM New York, US lunch hour (Claude's pick; the creator named no time).
+  Studio showed "Changes saved" and Visibility "Scheduled". A pinned comment has to wait until
+  it is public.
 
 ## S0005 uploaded (2026-12-14)
 
