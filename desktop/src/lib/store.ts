@@ -2,7 +2,7 @@
 // events. Output can arrive fast, so updates are applied once per animation frame.
 import { useEffect, useSyncExternalStore } from "react";
 import { api, onTaskOutput, onTaskUpdate, type OutputLine, type TaskInfo } from "./ipc.ts";
-import { lastOutLine, pushLine } from "./progress.ts";
+import { isFinished, lastOutLine, mergeLog, newerTask, pushLine } from "./progress.ts";
 
 type Listener = () => void;
 
@@ -10,8 +10,10 @@ class TaskStore {
   private byId = new Map<number, TaskInfo>();
   private list: TaskInfo[] = [];
   private logs = new Map<number, OutputLine[]>();
-  /** Logs fetched from the Rust side; others only collect lines that arrive while the app runs. */
+  /** Logs fetched from the Rust side. */
   private loaded = new Set<number>();
+  /** Tasks this window saw from their submission, so every line of theirs streamed in. */
+  private seenFromStart = new Set<number>();
   private pendingLines: OutputLine[] = [];
   private pendingTasks: TaskInfo[] = [];
   private frame: number | null = null;
@@ -42,17 +44,16 @@ class TaskStore {
   getLog = (id: number): OutputLine[] | undefined => this.logs.get(id);
 
   /**
-   * Every line of a task started in this window streams in from its first line. The Rust side's
-   * copy is fetched only for a task this window has no lines for (after a reload).
+   * Every line of a task submitted while this window was open streams in from its first line. For
+   * an older one (after a reload) the Rust side's copy is fetched once and joined with what streams.
    */
   async loadLog(id: number): Promise<void> {
-    if (this.loaded.has(id) || this.logs.has(id)) return;
+    if (this.loaded.has(id) || this.seenFromStart.has(id)) return;
     this.loaded.add(id);
+    this.logs.set(id, this.logs.get(id) ?? []);
     const lines = await api.taskLog(id);
-    if (!this.logs.has(id)) {
-      this.logs.set(id, lines);
-      this.notify();
-    }
+    this.logs.set(id, mergeLog(lines, this.logs.get(id) ?? []));
+    this.notify();
   }
 
   private queue(add: () => void): void {
@@ -62,12 +63,12 @@ class TaskStore {
 
   private flush(): void {
     this.frame = null;
-    for (const task of this.pendingTasks) {
-      const before = this.byId.get(task.id);
+    for (const incoming of this.pendingTasks) {
+      const before = this.byId.get(incoming.id);
+      if (!before && incoming.status === "queued") this.seenFromStart.add(incoming.id);
+      const task = newerTask(before, incoming);
       this.byId.set(task.id, task);
-      const finished = task.status !== "queued" && task.status !== "running";
-      const wasFinished = before && before.status !== "queued" && before.status !== "running";
-      if (finished && !wasFinished) this.filesVersion++;
+      if (isFinished(task) && !(before && isFinished(before))) this.filesVersion++;
     }
     this.pendingTasks = [];
     const touched = new Set<number>();

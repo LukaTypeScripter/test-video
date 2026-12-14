@@ -144,14 +144,14 @@ export function taskPreset(task: Pick<TaskInfo, "command">): string | null {
   return /--preset=(\w+)/.exec(task.command)?.[1] ?? null;
 }
 
-/** Which station an unfinished task is working on. */
-export function stationOfTask(task: Pick<TaskInfo, "kind" | "command">): StationId | null {
+/** Which station an unfinished task is working on. A retry renders with its failed job's preset. */
+export function stationOfTask(task: Pick<TaskInfo, "kind" | "command">, jobs: readonly RenderJob[] = []): StationId | null {
   switch (task.kind) {
     case "make-short":
     case "generate":
       return "generated";
     case "render":
-      return taskPreset(task) === "preview" ? "preview" : "final";
+      return (taskPreset(task) ?? retriedPreset(task, jobs)) === "preview" ? "preview" : "final";
     case "qa":
       return "qa";
     case "approve":
@@ -161,6 +161,11 @@ export function stationOfTask(task: Pick<TaskInfo, "kind" | "command">): Station
     default:
       return null;
   }
+}
+
+function retriedPreset(task: Pick<TaskInfo, "command">, jobs: readonly RenderJob[]): string | null {
+  const jobId = /--retry=(\S+)/.exec(task.command)?.[1];
+  return jobs.find((job) => job.jobId === jobId)?.preset ?? null;
 }
 
 function qaStation(final: RenderView | null): Pick<Station, "state" | "detail"> {
@@ -212,7 +217,7 @@ export function stations(view: ShortView, active: readonly Pick<TaskInfo, "kind"
       ...(short?.youtube ? { state: "done" as const, detail: short.youtube.videoId } : { state: "todo" as const, detail: "Not uploaded" }),
     },
   ];
-  const working = new Set(active.map(stationOfTask).filter((s): s is StationId => s !== null));
+  const working = new Set(active.map((task) => stationOfTask(task, view.jobs)).filter((s): s is StationId => s !== null));
   return list.map((station) => (working.has(station.id) ? { ...station, state: "running", detail: "Working…" } : station));
 }
 

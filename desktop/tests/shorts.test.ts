@@ -1,5 +1,6 @@
+import type { RenderJob } from "@engine/domain/render-job.ts";
 import { describe, expect, it } from "vitest";
-import { groupOf, nextAction, publishProblems, stations, toView } from "../src/lib/shorts.ts";
+import { stationOfTask, groupOf, nextAction, publishProblems, stations, toView } from "../src/lib/shorts.ts";
 import { qaReport, raw, render, result, shortFile, UPLOAD } from "./fixtures.ts";
 
 const states = (view: ReturnType<typeof toView>, active: Parameters<typeof stations>[1] = []) =>
@@ -134,5 +135,15 @@ describe("a Short's workflow state, from its files", () => {
     expect(view.short).toBeNull();
     expect(view.problems.map((p) => p.split(" ")[0])).toEqual(["short.json", "generated/result.json", "qa/final-v001.qa.json"]);
     expect(nextAction(view).kind).toBe("fix");
+  });
+});
+
+describe("the station a task works on", () => {
+  const renderTask = (command: string) => ({ kind: "render" as const, command });
+  it("reads the preset, or the retried job's preset", () => {
+    const jobs = [{ jobId: "R20261214-071708-yqrk", preset: "preview" }, { jobId: "R20261214-081708-abcd", preset: "final" }] as unknown as RenderJob[];
+    expect(stationOfTask(renderTask("node scripts/render.ts shorts/S0001-a --preset=preview"))).toBe("preview");
+    expect(stationOfTask(renderTask("node scripts/render.ts shorts/S0001-a --retry=R20261214-071708-yqrk"), jobs)).toBe("preview");
+    expect(stationOfTask(renderTask("node scripts/render.ts shorts/S0001-a --retry=R20261214-081708-abcd"), jobs)).toBe("final");
   });
 });

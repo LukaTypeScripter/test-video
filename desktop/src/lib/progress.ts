@@ -74,6 +74,31 @@ export function pushLine(log: OutputLine[], line: OutputLine): void {
 }
 
 /** The newest non-empty line on stdout: where a render's counter is. */
+/** A finished task never runs again (a retry is a new task), so a late update cannot reopen it. */
+export function newerTask(before: TaskInfo | undefined, incoming: TaskInfo): TaskInfo {
+  return before && isFinished(before) && !isFinished(incoming) ? before : incoming;
+}
+
+export function isFinished(task: Pick<TaskInfo, "status">): boolean {
+  return task.status !== "queued" && task.status !== "running";
+}
+
+/** A running upload is left to finish: stopped, it could leave a video on YouTube with no record. */
+export function canStop(task: Pick<TaskInfo, "kind" | "status">): boolean {
+  return task.status === "queued" || (task.status === "running" && task.kind !== "youtube-upload");
+}
+
+/**
+ * The Rust side's copy of a log, joined with the lines that streamed in while it was fetched. The
+ * copy may already hold the first of those lines; they are not repeated.
+ */
+export function mergeLog(fetched: readonly OutputLine[], streamed: readonly OutputLine[]): OutputLine[] {
+  const same = (a: OutputLine, b: OutputLine): boolean => a.stream === b.stream && a.text === b.text;
+  let overlap = Math.min(fetched.length, streamed.length);
+  while (overlap > 0 && !streamed.slice(0, overlap).every((line, i) => same(line, fetched[fetched.length - overlap + i] as OutputLine))) overlap--;
+  return [...fetched, ...streamed.slice(overlap)];
+}
+
 export function lastOutLine(log: readonly OutputLine[]): string | null {
   for (let i = log.length - 1; i >= 0; i--) {
     const line = log[i];
