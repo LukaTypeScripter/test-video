@@ -4,8 +4,29 @@
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8). Watch its first numbers
-with `npm run youtube -- stats --record`. S0004 stays unuploaded.
+**Next action:** the creator watches S0006 `south-8-doors` (`final-v001.mp4`) and decides whether it
+goes up. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
+after upload; YouTube Analytics had no watch-time numbers yet.
+
+## Daily plan and S0006 (2026-12-14)
+
+- Creator asked whether to upload daily; Claude recommended one Short a day, each one really
+  different (YouTube's "inauthentic content" rule refuses to pay channels for near-identical videos), at a fixed US
+  time, each approved by the creator, made in weekly batches. Creator: "lets create new video, better one with
+  our flow which you said".
+- Creator then pasted YouTube's recommendations: hook in the first 2 s with marbles moving and big
+  readable flags; tight pacing with lead changes mid-race; an on-screen prompt or pinned comment
+  asking which state viewers root for.
+- Built (commits `d53d586`, `9164e19`): trapdoors (hinged flaps in the ramps that open on a timer; a
+  marble on one drops to what lies below; hazard stripes, a warning blink, a thump, spark and glow
+  on each drop; 5 of 9 course variants; course choice favours drops). Gate opens at 0.5 s (was 1.3);
+  the question sits at the top over the first 2 s of racing with "COMMENT YOUR PICK"; marbles are
+  bigger (radius 0.33, was 0.28).
+- S0006 `south-8-doors`: TX, FL, GA, NC, TN, AL, LA, SC; 3 legs, 30 s, seed 4. 6 trapdoor drops (4
+  in leg 1), 6 lead changes, a glass floor breaking every leg; Alabama leads the final, and North Carolina wins.
+  Loop closure 0, -14.0 LUFS, limiter cut 3.0 dB. `final-v001.mp4` 1080x1920 rendered in 41.6 s,
+  **QA pass, 21 of 21** (loop seam 0.43x a typical step). `upload.json` drafted (not made for kids,
+  as the creator set for S0005). Not approved, not uploaded.
 
 ## S0005 uploaded (2026-12-14)
 
