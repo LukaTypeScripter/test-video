@@ -8,6 +8,7 @@ import { GeneratorResult as GeneratorResultSchema } from "../../src/domain/contr
 import { CACHE_DIR, REPO_ROOT } from "./env.ts";
 import { SERVED_FOLDERS, startFileServer } from "./file-server.ts";
 import { JobRecord, newJobId, type RenderJob, type RenderPreset } from "./jobs.ts";
+import { onParentCancel } from "./parent-cancel.ts";
 import { readJson } from "./json-file.ts";
 import { runMediaQa } from "./qa-runner.ts";
 import { setShortStatus, shortPaths, type ShortPaths } from "./shorts.ts";
@@ -119,12 +120,23 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
   const started = Date.now();
   const { cancel, cancelSignal } = makeCancelSignal();
   let cancelled = false;
-  const onSigint = (): void => {
+  // Ctrl+C (SIGINT) or the desktop app's cancel. On Ctrl+C, Remotion's own SIGINT listener exits
+  // the process right after this one runs, so the outcome is written before anything else.
+  const onCancel = (): void => {
+    if (cancelled) return;
     cancelled = true;
     record.log("cancel requested");
+    record.updateNow({
+      status: "cancelled",
+      stage: "cancelled",
+      error: "Cancelled by the creator",
+      finishedAt: new Date().toISOString(),
+      elapsedMs: Date.now() - started,
+    });
     cancel();
   };
-  process.once("SIGINT", onSigint);
+  process.once("SIGINT", onCancel);
+  const stopListening = onParentCancel(onCancel);
   const server = await startFileServer(REPO_ROOT, SERVED_FOLDERS);
   let mark = Date.now();
   const lap = (stage: string): void => {
@@ -240,7 +252,8 @@ export async function renderShort(itemDir: string, preset: RenderPreset, options
     });
     return record.value;
   } finally {
-    process.off("SIGINT", onSigint);
+    process.off("SIGINT", onCancel);
+    stopListening();
     await server.close();
     await record.flush(); // the record is written in the background; it must be on disk on return
   }

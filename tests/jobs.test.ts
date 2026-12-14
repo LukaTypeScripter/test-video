@@ -77,6 +77,22 @@ describe("job record", () => {
   );
 
   it(
+    "writes an update before returning when the process may exit next, and keeps it last",
+    async () => {
+      const file = path.join(dir, "cancelled.json");
+      const record = new JobRecord(file, job(30));
+      record.update({ status: "rendering", progress: { renderedFrames: 12, encodedFrames: 10, totalFrames: 30, fraction: 0.4 } });
+      // A background write of "rendering" may still be in flight here.
+      record.updateNow({ status: "cancelled", stage: "cancelled", error: "Cancelled by the creator" });
+      expect(JobRecord.load(file).status).toBe("cancelled");
+      await record.flush();
+      expect(JobRecord.load(file)).toEqual(record.value);
+      expect(JobRecord.load(file).status).toBe("cancelled");
+    },
+    SLOW_DISK_MS,
+  );
+
+  it(
     "reports a failed write at flush instead of throwing from update",
     async () => {
       const file = path.join(dir, "taken-by-a-folder");

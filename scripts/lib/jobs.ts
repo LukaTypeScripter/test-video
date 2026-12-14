@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RenderJob } from "../../src/domain/render-job.ts";
-import { readJson, writeJsonAtomicAsync } from "./json-file.ts";
+import { readJson, writeJsonAtomic, writeJsonAtomicAsync } from "./json-file.ts";
 
 // The schemas live in the domain, so the desktop app reads job records with the same contract.
 export { RenderJob, RenderPreset, RenderStatus } from "../../src/domain/render-job.ts";
@@ -36,6 +36,17 @@ export class JobRecord {
 
   update(patch: Partial<RenderJob>): void {
     this.job = RenderJob.parse({ ...this.job, ...patch });
+    this.save();
+  }
+
+  /**
+   * Applies a patch and writes it before returning, for a process that may exit next (Remotion's
+   * SIGINT listener exits at once). The background writer then writes it again, so an older write
+   * still in flight cannot end up last.
+   */
+  updateNow(patch: Partial<RenderJob>): void {
+    this.job = RenderJob.parse({ ...this.job, ...patch });
+    writeJsonAtomic(this.file, this.job);
     this.save();
   }
 

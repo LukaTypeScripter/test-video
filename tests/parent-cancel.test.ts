@@ -47,22 +47,38 @@ function runScript(body: string, options: { cancelEnv: boolean; sendCancel: bool
 
 describe("cancelling a script from its parent", () => {
   it(
-    "runs the script's SIGINT handler",
+    "runs the script's cancel handler and lets it finish cleanly",
     async () => {
       const outcome = await runScript(
-        `process.once("SIGINT", () => { console.log("interrupted"); process.exit(3); });
-         setInterval(() => {}, 1000);
+        `const { onParentCancel } = await import(${JSON.stringify(moduleUrl)});
+         const timer = setInterval(() => {}, 1000);
+         onParentCancel(() => { console.log("cancelled cleanly"); clearInterval(timer); process.exitCode = 3; });
          console.log("ready");`,
         { cancelEnv: true, sendCancel: true },
       );
-      expect(outcome.stdout).toContain("interrupted");
+      expect(outcome.stdout).toContain("cancelled cleanly");
       expect(outcome.code).toBe(3);
     },
     SLOW_START_MS,
   );
 
   it(
-    "exits with 130 when the script has no SIGINT handler",
+    "does not raise SIGINT, whose listeners (Remotion's) may exit at once",
+    async () => {
+      const outcome = await runScript(
+        `process.once("SIGINT", () => { console.log("sigint"); process.exit(3); });
+         setInterval(() => {}, 1000);
+         console.log("ready");`,
+        { cancelEnv: true, sendCancel: true },
+      );
+      expect(outcome.stdout).not.toContain("sigint");
+      expect(outcome.code).toBe(130);
+    },
+    SLOW_START_MS,
+  );
+
+  it(
+    "exits with 130 when the script has no cancel handler",
     async () => {
       const outcome = await runScript(`setInterval(() => {}, 1000); console.log("ready");`, { cancelEnv: true, sendCancel: true });
       expect(outcome.code).toBe(130);
