@@ -21,6 +21,8 @@ with `npm run youtube -- stats --record`. S0004 stays unuploaded.
   connected Chrome: audience set to "No, it's not made for kids" (saved), visibility set to Public
   (saved). `npm run youtube -- stats` confirms public. `upload.json` now has `madeForKids: false`.
   The API project is unaudited, yet Studio did not lock the video: setting it public worked.
+- Creator approved adding the comment ask back. In Studio the description line now reads "Which
+  state were you cheering for? Comment your state for the next race!" (saved); `upload.json` matches.
 
 ## Creator feedback on S0004 (2026-12-14)
 
