@@ -699,10 +699,18 @@ impl TaskManager {
     }
 
     /// First request: ask the script to stop, and stop it after the grace period. Second request,
-    /// or a script that cannot be asked: stop it and everything it started now.
+    /// or a script that cannot be asked: stop it and everything it started now. A running upload is
+    /// not stopped on request (see `refuse_stop`); quitting the app still stops it.
     pub fn cancel(&self, id: u64) -> Result<(), String> {
+        self.stop(id, false)
+    }
+
+    fn stop(&self, id: u64, quitting: bool) -> Result<(), String> {
         let mut state = self.lock();
         let task = state.tasks.get_mut(&id).ok_or_else(|| format!("No task {id}"))?;
+        if let Some(reason) = refuse_stop(task.info.kind, task.info.status).filter(|_| !quitting) {
+            return Err(reason.into());
+        }
         match task.info.status {
             TaskStatus::Queued => {
                 task.info.status = TaskStatus::Cancelled;
@@ -782,7 +790,7 @@ impl TaskManager {
             state.tasks.values().filter(|t| !t.info.status.is_done()).map(|t| t.info.id).collect()
         };
         for id in ids {
-            let _ = self.cancel(id);
+            let _ = self.stop(id, true);
         }
         let deadline = Instant::now() + self.shared.force_after + Duration::from_secs(5);
         while Instant::now() < deadline {
@@ -793,6 +801,14 @@ impl TaskManager {
             thread::sleep(Duration::from_millis(100));
         }
     }
+}
+
+/// Why a task may not be stopped on request. An upload in progress may already have reached
+/// YouTube: stopped before it records the video id in short.json, it would leave a video the engine
+/// does not know about, and pressing Upload again would make a second copy.
+fn refuse_stop(kind: &str, status: TaskStatus) -> Option<&'static str> {
+    (kind == "youtube-upload" && status == TaskStatus::Running)
+        .then_some("An upload can't be stopped once it has started: YouTube may already have the video. It finishes on its own.")
 }
 
 #[cfg(test)]
@@ -1017,6 +1033,13 @@ mod tests {
         manager.cancel(id).unwrap();
         let info = wait_done(&manager, id);
         assert_eq!((info.status, info.force_stopped), (TaskStatus::Cancelled, true));
+    }
+
+    #[test]
+    fn a_running_upload_is_not_stopped_on_request() {
+        assert!(refuse_stop("youtube-upload", TaskStatus::Running).is_some());
+        assert!(refuse_stop("youtube-upload", TaskStatus::Queued).is_none());
+        assert!(refuse_stop("render", TaskStatus::Running).is_none());
     }
 
     #[test]

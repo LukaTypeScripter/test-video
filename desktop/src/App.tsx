@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppContext, type AppContextValue, type Notice, type Route } from "./lib/app.ts";
 import { formatDuration } from "./lib/format.ts";
 import { api, type EngineStatus, errorText, onCloseRequested, type TaskInfo } from "./lib/ipc.ts";
-import { taskPhase } from "./lib/progress.ts";
+import { canStop, taskPhase } from "./lib/progress.ts";
 import { activeTasks, taskStore, useTasks } from "./lib/store.ts";
 import { useNow } from "./lib/useNow.ts";
 import { Library } from "./screens/Library.tsx";
@@ -56,7 +56,7 @@ function NowRunning({ tasks, onOpen }: { tasks: TaskInfo[]; onOpen: (id: number)
           {waiting > 0 && ` · ${waiting} more waiting`}
         </span>
       </button>
-      {running.status === "running" && (
+      {running.status === "running" && canStop(running) && (
         <button type="button" className="btn btn-sm btn-ghost now-cancel" onClick={() => void api.cancelTask(running.id)}>
           {running.cancelRequested ? "Stop now" : "Cancel"}
         </button>
@@ -75,7 +75,7 @@ function NavItem({ active, icon, label, badge, onClick }: { active: boolean; ico
   );
 }
 
-function QuitDialog({ count, onClose }: { count: number; onClose: () => void }) {
+function QuitDialog({ count, uploading, onClose }: { count: number; uploading: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [quitting, setQuitting] = useState(false);
   useEffect(() => {
@@ -88,6 +88,12 @@ function QuitDialog({ count, onClose }: { count: number; onClose: () => void }) 
         {count === 1 ? "One task is" : `${count} tasks are`} running or waiting. Quitting cancels them: a render stops and its job record is
         marked cancelled, and no final file is written.
       </p>
+      {uploading && (
+        <p className="callout callout-warning">
+          An upload to YouTube is running. Quitting stops it partway: YouTube may keep the video without short.json recording it, and
+          uploading again would make a second copy. Wait for the upload to finish if you can.
+        </p>
+      )}
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={() => dialog.current?.close()} autoFocus>
           Keep working
@@ -101,7 +107,7 @@ function QuitDialog({ count, onClose }: { count: number; onClose: () => void }) 
             void api.quitApp();
           }}
         >
-          {quitting ? "Stopping…" : "Cancel them and quit"}
+          {quitting ? "Stopping…" : uploading ? "Quit anyway" : "Cancel them and quit"}
         </button>
       </div>
     </dialog>
@@ -195,7 +201,13 @@ export function App() {
           </div>
         ))}
       </div>
-      {quitCount !== null && <QuitDialog count={quitCount} onClose={() => setQuitCount(null)} />}
+      {quitCount !== null && (
+        <QuitDialog
+          count={quitCount}
+          uploading={tasks.some((t) => t.kind === "youtube-upload" && t.status === "running")}
+          onClose={() => setQuitCount(null)}
+        />
+      )}
     </AppContext.Provider>
   );
 }

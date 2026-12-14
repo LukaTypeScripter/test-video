@@ -4,7 +4,7 @@ import { LogView } from "../components/LogView.tsx";
 import { useApp } from "../lib/app.ts";
 import { formatDuration, formatWhen } from "../lib/format.ts";
 import { api, type TaskInfo } from "../lib/ipc.ts";
-import { taskPhase } from "../lib/progress.ts";
+import { canStop, taskPhase } from "../lib/progress.ts";
 import { taskStore, useTaskLog, useTasks } from "../lib/store.ts";
 import { useNow } from "../lib/useNow.ts";
 
@@ -33,7 +33,7 @@ function TaskDetail({ task }: { task: TaskInfo }) {
               <FolderOpen size={14} /> Open Short
             </button>
           )}
-          {live && (
+          {canStop(task) && (
             <button type="button" className="btn btn-sm" onClick={() => void api.cancelTask(task.id)}>
               {task.status === "queued" ? (
                 <>
@@ -64,6 +64,9 @@ function TaskDetail({ task }: { task: TaskInfo }) {
         <span className="mono small">{elapsed(task, now)}</span>
         {task.exitCode !== null && <span className="mono small muted">exit {task.exitCode}</span>}
       </div>
+      {live && !canStop(task) && (
+        <p className="muted small">An upload can't be stopped once it has started: YouTube may already have the video. It finishes on its own.</p>
+      )}
       {task.cancelRequested && task.status === "running" && (
         <p className="muted small">Asked the script to stop cleanly. If it has not stopped in 20 seconds the app ends it; Stop now ends it at once.</p>
       )}
