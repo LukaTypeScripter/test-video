@@ -34,6 +34,12 @@ at about 60 s, with a counter, a glass-strength bar and the question on screen f
   on the loop seam (the question's pulse); fixed in `a556d78`. Sound: -14.0 LUFS, limiter cut up to
   5.6 dB (S0004 was 5.6). Claude checked stills, not playback: the creator should watch and listen
   before approving.
+- 3D test (creator: "separately, test whether we can do a realistic 3D version"): branch
+  `spike/glass-3d`, not for merge; findings in `docs/SPIKE_3D_GLASS_2026-12-15.md` on that branch.
+  Three.js in Remotion draws S0007's data with refractive glass, glossy flag marbles, shadows and 3D
+  shards at 31.2 ms a frame (2D: 21.1 ms); 60 s renders in 70 s. Not realistic yet: the physics is
+  flat (one plane of marbles) and the look needs art direction. Video in the throwaway Short
+  `shorts/S9991-glass-3d-spike/output/final-v001.mp4` (delete when done).
 
 ## Desktop app (2026-12-14, branch `feat/desktop-app`)
 
