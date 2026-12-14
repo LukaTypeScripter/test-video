@@ -8,7 +8,7 @@ import {
   type QaCheck,
 } from "../../src/domain/contracts/media-qa.ts";
 import { QaReport, reportToMarkdown, summarize, verdict } from "../../src/domain/qa.ts";
-import { SHORT_SECONDS, type ShortFile } from "../../src/domain/short.ts";
+import { SHORT_SECONDS, type ShortFile, VARIATION_NOTE_MIN } from "../../src/domain/short.ts";
 import { REPO_ROOT } from "./env.ts";
 import { JobRecord } from "./jobs.ts";
 import { readJson, writeJsonAtomic } from "./json-file.ts";
@@ -80,9 +80,9 @@ export function shortRecordChecks(short: ShortFile): QaCheck[] {
     {
       id: "variation-note",
       group: "variation",
-      status: note.length >= 20 ? "pass" : "warn",
+      status: note.length >= VARIATION_NOTE_MIN ? "pass" : "warn",
       message:
-        note.length >= 20
+        note.length >= VARIATION_NOTE_MIN
           ? "Variation note says how this Short differs from earlier ones"
           : "Add a variation note: how does this Short differ in concept, generator or treatment?",
       details: { characters: note.length },
