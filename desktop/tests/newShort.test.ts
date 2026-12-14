@@ -82,6 +82,7 @@ describe("the New Short form", () => {
   it("warns, without refusing, about lengths outside the Shorts range", () => {
     const check = checkForm(form({ id: "S0008", seconds: 10 }), new Set());
     expect(check.errors).toEqual({});
-    expect(check.warnings.seconds).toContain("15–45 s");
+    expect(check.warnings.seconds).toContain("15–60 s");
+    expect(checkForm(form({ id: "S0008", seconds: 60 }), new Set()).warnings).toEqual({});
   });
 });

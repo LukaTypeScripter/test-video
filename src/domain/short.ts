@@ -69,8 +69,11 @@ export type Approval = z.infer<typeof Approval>;
 export type PerformanceEntry = z.infer<typeof PerformanceEntry>;
 export type YouTubeUpload = z.infer<typeof YouTubeUpload>;
 
-/** Shorts are 15–45 seconds (spec §26.2). Shorter test items are allowed but flagged by QA. */
-export const SHORT_SECONDS = { min: 15, max: 45 } as const;
+/**
+ * Shorts are 15–60 seconds. Spec §26.2 said 15–45; the creator raised it to 60 on 2026-12-14 for the
+ * number-guess Shorts, whose hits run 60–80 s. Shorter test items are allowed but flagged by QA.
+ */
+export const SHORT_SECONDS = { min: 15, max: 60 } as const;
 
 /** QA passes a variation note of at least this many characters (spec §26.2). */
 export const VARIATION_NOTE_MIN = 20;
