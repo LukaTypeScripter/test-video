@@ -228,9 +228,10 @@ melodies (the trend's other hook) would need chromatic notes in the sound contra
 
 ## Step 9 — Studio management UI
 
-- [ ] 9.1 Choose the first screens from the friction log
-- [ ] 9.2 Local web app and local server per `ARCHITECTURE.md` §16
+- [x] 9.1 First screens chosen by the creator (2026-12-14): the Shorts workflow (library, New Short, review player, QA, renders, publish with the gates, tasks, system)
+- [x] 9.2 Desktop app (Tauri 2) per `ARCHITECTURE.md` §16, in `desktop/`; dev run `npm run desktop`, installer `npm run desktop:build`
 - [ ] 9.3 Run the spec §21 acceptance review
+- [ ] 9.4 Documentary screens, once the documentary track starts
 
 ---
 

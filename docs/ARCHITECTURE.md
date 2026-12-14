@@ -385,9 +385,31 @@ The zero-budget path needs none. `.env*` is gitignored, and no secret is ever wr
 
 ---
 
-## 16. Step 9 outline (not designed yet)
+## 16. Studio app (Step 9, started 2026-12-14)
 
-A local web app (Vite + React) with the spec's left navigation, embedding `@remotion/player` to preview
-the same compositions. A small local Node server handles file access, render jobs (the same pipeline,
-in a child process) and media serving with range requests. The domain contracts and render pipeline
-become shared packages. Which screens come first is decided from the friction log kept in Steps 4–8.
+The creator chose a desktop app over a local web app: `desktop/`, Tauri 2 with a React + Vite
+window (see `desktop/README.md`). It covers the Shorts workflow only; the left navigation leaves room
+for documentaries.
+
+- **The engine stays the engine.** The app runs the same scripts the CLI runs (`scripts/*.ts`, one
+  child process each) and reads the files they write. It keeps no state of its own, so the CLI and
+  Claude can work on the same Shorts at the same time; the window re-reads files after each task
+  and when it regains focus.
+- **One set of contracts.** The window imports the pure domain modules (`src/domain`,
+  `src/brand`) through the `@engine` alias and checks every file with the same Zod schemas.
+  Moved there for this: the render job schema (`src/domain/render-job.ts`), `defaultSound`,
+  `VARIATION_NOTE_MIN` and the Shorts safe-area zones (`src/brand/safe-area.ts`).
+- **Rust is the only door to the machine** (`desktop/src-tauri`): it finds the engine, validates
+  every folder and path it is given, plans each task as a whitelisted script with `--name=value`
+  options, and reads and writes files only inside `shorts/`. The window has no file system or
+  shell permissions; media reaches it through Tauri's asset protocol, scoped to `shorts/` and
+  `public/flags/`.
+- **Tasks.** Renders, QA, stills, generator runs, approvals and uploads run one at a time in a
+  queue; the doctor and the upload check start at once. Each task runs in a Windows job object, so
+  stopping it stops everything it started. Cancel writes `cancel` to the script's stdin
+  (`scripts/lib/parent-cancel.ts`); a script that does not stop within 20 s is ended.
+- **Gates.** Approval and upload go through `approve.ts` and `youtube.ts` exactly as on the
+  command line, with the creator's own words and a second confirmation; uploads stay Private.
+
+`@remotion/player` is not used: the review player plays the rendered MP4, which is what QA checked
+and what would be uploaded.

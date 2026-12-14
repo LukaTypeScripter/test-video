@@ -8,6 +8,22 @@ the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` re
 it is live, pin a comment asking which state viewers root for. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
 after upload; YouTube Analytics had no watch-time numbers yet.
 
+## Desktop app (2026-12-14, branch `feat/desktop-app`)
+
+The creator asked for a desktop app for the engine, built with Tauri. Built in `desktop/` (see
+`desktop/README.md` and `docs/ARCHITECTURE.md` §16): Shorts library, New Short from the generator
+contracts, review player (loop, frame stepping, timecode, safe-area overlay, stills), QA, render
+history with retry, Publish (upload.json, approval in the creator's words, the uploader's check,
+cover, Private upload after a second confirmation), Tasks with live logs and cancel, System with
+the doctor. `npm run desktop` runs it; `npm run desktop:build` makes the NSIS installer.
+
+Tested end to end in the running app on a throwaway Short (S9990, deleted afterwards): create,
+preview, cancel a final mid-render, final, QA, approve (test only), upload.json and the uploader's
+check. The Upload button was never pressed.
+
+Found and fixed on the way: a cancelled render (Ctrl+C or the app) left its job record at
+"rendering", because Remotion's own SIGINT listener exits the process at once (commit `e56f219`).
+
 ## Daily plan and S0006 (2026-12-14)
 
 - Creator, on the descriptions: "why you have this in description generated from code ? delete that
@@ -290,6 +306,7 @@ Approved by the creator ("yea") after the proposal in the conversation. In the w
 | 2026-12-07 | "Let's implement": Step 2 started. Git stays local (no remote chosen); free tools go to `E:\Apps` | Creator (defaults applied where no answer was given) |
 | 2026-12-07 | Generated media reaches the renderer through a local read-only file server (range requests, CORS), not by copying into `public/` | Engineering; see Step 2.17 |
 | 2026-12-07 | Python packages are installed by `npm run setup:engine` (curl + hash check + offline uv install), and `uv run` uses `--no-sync`, because uv's own downloader stalls on this machine | Engineering; see "Machine notes" |
+| 2026-12-14 | Desktop studio app with Tauri 2, Shorts workflow first; approvals and uploads only through the existing gated scripts | Creator |
 
 ## Open decisions
 
