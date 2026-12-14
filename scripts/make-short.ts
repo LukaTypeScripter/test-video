@@ -5,6 +5,8 @@
 //   npm run make-short -- --generator escape-rings --rings 8 --id S0003 --slug escape-8 --title "Can it escape 8 rings?"
 //   npm run make-short -- --generator states-race --states TX,CA,FL,NY,OH,AZ --legs 3 --seconds 36 \
 //     --id S0004 --slug states-6 --title "Which state wins?"
+//   npm run make-short -- --generator glass-count --states TX,CA,FL,... --seconds 60 \
+//     --id S0007 --slug glass-50 --title "How many marbles until the glass breaks?"
 // Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
 //     --key D --scale minor-pentatonic --material wood --reverb 0.2
 // Regenerate an existing Short (reuses the result when nothing changed):
@@ -71,6 +73,11 @@ function chosenGenerator(): GeneratorSpec {
     if (!values.states) throw new Error("--states needs the racing states, e.g. TX,CA,FL,NY");
     const states = values.states.split(",").map((code) => code.trim().toUpperCase());
     return GeneratorSpecSchema.parse({ type: "states-race", states, legs: toNumber("legs", values.legs) });
+  }
+  if (values.generator === "glass-count") {
+    if (!values.states) throw new Error("--states needs the marbles in drop order, e.g. TX,CA,FL,NY,...");
+    const states = values.states.split(",").map((code) => code.trim().toUpperCase());
+    return GeneratorSpecSchema.parse({ type: "glass-count", states });
   }
   if (values.generator === "escape-rings") {
     return GeneratorSpecSchema.parse({ type: "escape-rings", rings: toNumber("rings", values.rings) });

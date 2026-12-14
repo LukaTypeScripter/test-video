@@ -16,6 +16,9 @@
     "StatesRaceLayout": {
       "$ref": "#/$defs/StatesRaceLayout"
     },
+    "GlassCountLayout": {
+      "$ref": "#/$defs/GlassCountLayout"
+    },
     "MediaQaJob": {
       "$ref": "#/$defs/MediaQaJob"
     },
@@ -427,9 +430,177 @@
         },
         {
           "$ref": "#/$defs/StatesRaceParams"
+        },
+        {
+          "$ref": "#/$defs/GlassCountParams"
         }
       ],
       "description": "Which generator to run, with its parameters."
+    },
+    "GlassCountLayout": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d+$",
+          "description": "Contract version, major.minor. Readers refuse an unknown major version."
+        },
+        "worldWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "worldHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ballRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "entrants": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceEntrant"
+          },
+          "description": "The marbles, in the order they drop."
+        },
+        "walls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceSegment"
+          },
+          "description": "The jar's sides."
+        },
+        "pane": {
+          "description": "The glass floor.",
+          "$ref": "#/$defs/RaceSegment"
+        },
+        "spoutX": {
+          "type": "number"
+        },
+        "spoutY": {
+          "type": "number"
+        },
+        "dropFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Per marble, the frame it is let go at the spout, or -1 if it never drops."
+        },
+        "landFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Per marble, the frame it lands on the glass or the pile, or -1 if it never does."
+        },
+        "impactFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a hit cracked the glass; pairs with impactX and impactPower."
+        },
+        "impactX": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "impactPower": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "0 to 1: the share of the glass's strength the hit took."
+        },
+        "breakFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The glass shatters."
+        },
+        "breakCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many marbles had landed when it broke, the one that broke it included."
+        },
+        "breaker": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The marble that broke it, as an index into entrants."
+        },
+        "slowFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Slow motion starts, as the breaking marble falls."
+        },
+        "slowTo": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Back to full speed."
+        },
+        "revealFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The answer is shown."
+        },
+        "mendFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The glass starts to mend, so the loop closes."
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "worldWidth",
+        "worldHeight",
+        "ballRadius",
+        "entrants",
+        "walls",
+        "pane",
+        "spoutX",
+        "spoutY",
+        "dropFrames",
+        "landFrames",
+        "impactFrames",
+        "impactX",
+        "impactPower",
+        "breakFrame",
+        "breakCount",
+        "breaker",
+        "slowFrom",
+        "slowTo",
+        "revealFrame",
+        "mendFrame"
+      ],
+      "additionalProperties": false,
+      "description": "The jar, the pane and how the glass count played out."
+    },
+    "GlassCountParams": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "glass-count"
+        },
+        "states": {
+          "minItems": 20,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsState"
+          },
+          "description": "The marbles in the order they drop, each state at most once. More than the glass will take."
+        }
+      },
+      "required": [
+        "type",
+        "states"
+      ],
+      "additionalProperties": false,
+      "description": "State marbles drop one at a time into a jar with a glass floor, under the question: how many marbles until the glass breaks? Every landing cracks it where it hits, harder as the pile above grows; a counter and the glass's strength are on screen. It shatters, the pile falls through, the count is revealed, and the glass mends for the loop."
     },
     "MediaExpectations": {
       "type": "object",

@@ -53,7 +53,7 @@ function checkChannels(motion: Motion, scene: Motion): void {
 }
 
 /** A stroke drawn wide and faint, then narrow and bright, added together: a neon tube. */
-function neon(ctx: CanvasRenderingContext2D, path: () => void, rgb: Rgb, width: number, alpha: number, hot = 0): void {
+export function neon(ctx: CanvasRenderingContext2D, path: () => void, rgb: Rgb, width: number, alpha: number, hot = 0): void {
   const layers: [number, number][] = [
     [width * 6, 0.07],
     [width * 2.6, 0.22],
@@ -600,7 +600,7 @@ function drawDanger(ctx: CanvasRenderingContext2D, x: number, y: number, radius:
   ctx.globalCompositeOperation = "lighter";
 }
 
-interface BallLook {
+export interface BallLook {
   body: Rgb;
   dark: Rgb;
   code: string;
@@ -608,7 +608,7 @@ interface BallLook {
 }
 
 /** A glossy marble wrapped in its state's flag, turning as it rolls, lit from the top left. */
-function drawMarble(
+export function drawMarble(
   ctx: CanvasRenderingContext2D,
   look: BallLook,
   x: number,

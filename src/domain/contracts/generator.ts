@@ -66,8 +66,26 @@ export const StatesRaceParams = z
       "pegs, ramps and spinners, the first ones across the line advance and the rest are knocked out.",
   });
 
+export const GlassCountParams = z
+  .strictObject({
+    type: z.literal("glass-count"),
+    states: z
+      .array(UsState)
+      .min(20)
+      .max(50)
+      .describe("The marbles in the order they drop, each state at most once. More than the glass will take."),
+  })
+  .meta({
+    id: "GlassCountParams",
+    description:
+      "State marbles drop one at a time into a jar with a glass floor, under the question: how many marbles until " +
+      "the glass breaks? Every landing cracks it where it hits, harder as the pile above grows; a counter and the " +
+      "glass's strength are on screen. It shatters, the pile falls through, the count is revealed, and the glass " +
+      "mends for the loop.",
+  });
+
 export const GeneratorSpec = z
-  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams, StatesRaceParams])
+  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams, StatesRaceParams, GlassCountParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
 export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
@@ -311,6 +329,37 @@ export const StatesRaceLayout = z
   })
   .meta({ id: "StatesRaceLayout", description: "Courses, roster and results of one states race." });
 
+// ---------------------------------------------------------------------------
+// The glass count's layout: the jar, the pane and what happened, written by Python next to the motion.
+// World units, y down, origin at the frame's top left.
+// ---------------------------------------------------------------------------
+
+export const GlassCountLayout = z
+  .strictObject({
+    schemaVersion: SchemaVersion,
+    worldWidth: z.number().positive(),
+    worldHeight: z.number().positive(),
+    ballRadius: z.number().positive(),
+    entrants: z.array(RaceEntrant).min(1).describe("The marbles, in the order they drop."),
+    walls: z.array(RaceSegment).describe("The jar's sides."),
+    pane: RaceSegment.describe("The glass floor."),
+    spoutX: z.number(),
+    spoutY: z.number(),
+    dropFrames: z.array(z.int()).describe("Per marble, the frame it is let go at the spout, or -1 if it never drops."),
+    landFrames: z.array(z.int()).describe("Per marble, the frame it lands on the glass or the pile, or -1 if it never does."),
+    impactFrames: z.array(z.int()).describe("When a hit cracked the glass; pairs with impactX and impactPower."),
+    impactX: z.array(z.number()),
+    impactPower: z.array(z.number()).describe("0 to 1: the share of the glass's strength the hit took."),
+    breakFrame: z.int().min(0).describe("The glass shatters."),
+    breakCount: z.int().min(1).describe("How many marbles had landed when it broke, the one that broke it included."),
+    breaker: z.int().min(0).describe("The marble that broke it, as an index into entrants."),
+    slowFrom: z.int().min(0).describe("Slow motion starts, as the breaking marble falls."),
+    slowTo: z.int().min(0).describe("Back to full speed."),
+    revealFrame: z.int().min(0).describe("The answer is shown."),
+    mendFrame: z.int().min(0).describe("The glass starts to mend, so the loop closes."),
+  })
+  .meta({ id: "GlassCountLayout", description: "The jar, the pane and how the glass count played out." });
+
 export type GeneratorSpec = z.infer<typeof GeneratorSpec>;
 export type GeneratorJob = z.infer<typeof GeneratorJob>;
 export type GeneratorResult = z.infer<typeof GeneratorResult>;
@@ -323,3 +372,4 @@ export type RaceLeg = z.infer<typeof RaceLeg>;
 export type RaceGlass = z.infer<typeof RaceGlass>;
 export type RaceDoor = z.infer<typeof RaceDoor>;
 export type RaceEntrant = z.infer<typeof RaceEntrant>;
+export type GlassCountLayout = z.infer<typeof GlassCountLayout>;

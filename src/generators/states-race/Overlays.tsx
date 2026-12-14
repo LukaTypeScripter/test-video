@@ -6,10 +6,10 @@ import { channelValue, type Motion } from "../../lib/motion.ts";
 import { flagCrop, flagUrl } from "./flags.ts";
 import { GOLD, legAt, legColor, resultsLegAt, rosterAt, type RosterStatus } from "./geometry.ts";
 
-type Flags = Map<string, HTMLImageElement>;
+export type Flags = Map<string, HTMLImageElement>;
 
 /** A state's flag in a round frame, cropped and squeezed the same way as on its marble. */
-const FlagDisc: React.FC<{ entrant: RaceEntrant; flags: Flags; size: number; grey?: boolean }> = ({ entrant, flags, size, grey = false }) => {
+export const FlagDisc: React.FC<{ entrant: RaceEntrant; flags: Flags; size: number; grey?: boolean }> = ({ entrant, flags, size, grey = false }) => {
   const image = flags.get(entrant.code);
   const w = image?.naturalWidth ?? 3;
   const h = image?.naturalHeight ?? 2;

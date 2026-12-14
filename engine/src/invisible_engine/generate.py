@@ -18,13 +18,20 @@ from invisible_engine.contracts import (
     EventsFile,
     GeneratorJob,
     GeneratorResult,
+    GlassCountParams,
     MotionManifest,
     OrbitGridParams,
     SortingMachineParams,
     SoundEvent,
     StatesRaceParams,
 )
-from invisible_engine.generators import escape_rings, orbit_grid, sorting_machine, states_race
+from invisible_engine.generators import (
+    escape_rings,
+    glass_count,
+    orbit_grid,
+    sorting_machine,
+    states_race,
+)
 from invisible_engine.generators.base import GeneratorOutput, Timing
 from invisible_engine.io.hashing import config_hash
 from invisible_engine.io.jsonio import write_model
@@ -50,6 +57,10 @@ def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
     if isinstance(spec, StatesRaceParams):
         return states_race.generate(
             list(spec.states), spec.legs, timing, job.width, job.height, job.schema_version
+        )
+    if isinstance(spec, GlassCountParams):
+        return glass_count.generate(
+            list(spec.states), timing, job.width, job.height, job.schema_version
         )
     raise ValueError(f"No generator for {type(spec).__name__}")
 

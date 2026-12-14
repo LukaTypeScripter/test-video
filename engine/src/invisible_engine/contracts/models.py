@@ -287,6 +287,78 @@ class SortingMachineParams(BaseModel):
     """
 
 
+class GlassCountParams(BaseModel):
+    """
+    State marbles drop one at a time into a jar with a glass floor, under the question: how many marbles until the glass breaks? Every landing cracks it where it hits, harder as the pile above grows; a counter and the glass's strength are on screen. It shatters, the pile falls through, the count is revealed, and the glass mends for the loop.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Literal["glass-count"]
+    states: Annotated[
+        list[
+            Literal[
+                "AK",
+                "AL",
+                "AR",
+                "AZ",
+                "CA",
+                "CO",
+                "CT",
+                "DE",
+                "FL",
+                "GA",
+                "HI",
+                "IA",
+                "ID",
+                "IL",
+                "IN",
+                "KS",
+                "KY",
+                "LA",
+                "MA",
+                "MD",
+                "ME",
+                "MI",
+                "MN",
+                "MO",
+                "MS",
+                "MT",
+                "NC",
+                "ND",
+                "NE",
+                "NH",
+                "NJ",
+                "NM",
+                "NV",
+                "NY",
+                "OH",
+                "OK",
+                "OR",
+                "PA",
+                "RI",
+                "SC",
+                "SD",
+                "TN",
+                "TX",
+                "UT",
+                "VA",
+                "VT",
+                "WA",
+                "WI",
+                "WV",
+                "WY",
+            ]
+        ],
+        Field(max_length=50, min_length=20),
+    ]
+    """
+    The marbles in the order they drop, each state at most once. More than the glass will take.
+    """
+
+
 class MediaQaJob(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -668,6 +740,83 @@ class EventsFile(BaseModel):
     events: list[SoundEvent]
 
 
+class GlassCountLayout(BaseModel):
+    """
+    The jar, the pane and how the glass count played out.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    schema_version: Annotated[str, Field(alias="schemaVersion", pattern="^1\\.\\d+$")]
+    """
+    Contract version, major.minor. Readers refuse an unknown major version.
+    """
+    world_width: Annotated[float, Field(alias="worldWidth", gt=0.0)]
+    world_height: Annotated[float, Field(alias="worldHeight", gt=0.0)]
+    ball_radius: Annotated[float, Field(alias="ballRadius", gt=0.0)]
+    entrants: Annotated[list[RaceEntrant], Field(min_length=1)]
+    """
+    The marbles, in the order they drop.
+    """
+    walls: list[RaceSegment]
+    """
+    The jar's sides.
+    """
+    pane: RaceSegment
+    """
+    The glass floor.
+    """
+    spout_x: Annotated[float, Field(alias="spoutX")]
+    spout_y: Annotated[float, Field(alias="spoutY")]
+    drop_frames: Annotated[list[int], Field(alias="dropFrames")]
+    """
+    Per marble, the frame it is let go at the spout, or -1 if it never drops.
+    """
+    land_frames: Annotated[list[int], Field(alias="landFrames")]
+    """
+    Per marble, the frame it lands on the glass or the pile, or -1 if it never does.
+    """
+    impact_frames: Annotated[list[int], Field(alias="impactFrames")]
+    """
+    When a hit cracked the glass; pairs with impactX and impactPower.
+    """
+    impact_x: Annotated[list[float], Field(alias="impactX")]
+    impact_power: Annotated[list[float], Field(alias="impactPower")]
+    """
+    0 to 1: the share of the glass's strength the hit took.
+    """
+    break_frame: Annotated[int, Field(alias="breakFrame", ge=0)]
+    """
+    The glass shatters.
+    """
+    break_count: Annotated[int, Field(alias="breakCount", ge=1)]
+    """
+    How many marbles had landed when it broke, the one that broke it included.
+    """
+    breaker: Annotated[int, Field(ge=0)]
+    """
+    The marble that broke it, as an index into entrants.
+    """
+    slow_from: Annotated[int, Field(alias="slowFrom", ge=0)]
+    """
+    Slow motion starts, as the breaking marble falls.
+    """
+    slow_to: Annotated[int, Field(alias="slowTo", ge=0)]
+    """
+    Back to full speed.
+    """
+    reveal_frame: Annotated[int, Field(alias="revealFrame", ge=0)]
+    """
+    The answer is shown.
+    """
+    mend_frame: Annotated[int, Field(alias="mendFrame", ge=0)]
+    """
+    The glass starts to mend, so the loop closes.
+    """
+
+
 class MediaQaResult(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -713,7 +862,11 @@ class GeneratorJob(BaseModel):
     Identifier made of letters, digits, dot, dash and underscore.
     """
     generator: (
-        OrbitGridParams | SortingMachineParams | EscapeRingsParams | StatesRaceParams
+        OrbitGridParams
+        | SortingMachineParams
+        | EscapeRingsParams
+        | StatesRaceParams
+        | GlassCountParams
     )
     """
     Which generator to run, with its parameters.
@@ -753,7 +906,11 @@ class GeneratorResult(BaseModel):
     engine_version: Annotated[str, Field(alias="engineVersion", min_length=1)]
     config_hash: Annotated[str, Field(alias="configHash", pattern="^[0-9a-f]{64}$")]
     generator: (
-        OrbitGridParams | SortingMachineParams | EscapeRingsParams | StatesRaceParams
+        OrbitGridParams
+        | SortingMachineParams
+        | EscapeRingsParams
+        | StatesRaceParams
+        | GlassCountParams
     )
     """
     Which generator to run, with its parameters.
@@ -797,6 +954,9 @@ class InvisibleLayerContracts(BaseModel):
     events_file: Annotated[EventsFile | None, Field(alias="EventsFile")] = None
     states_race_layout: Annotated[
         StatesRaceLayout | None, Field(alias="StatesRaceLayout")
+    ] = None
+    glass_count_layout: Annotated[
+        GlassCountLayout | None, Field(alias="GlassCountLayout")
     ] = None
     media_qa_job: Annotated[MediaQaJob | None, Field(alias="MediaQaJob")] = None
     media_qa_result: Annotated[MediaQaResult | None, Field(alias="MediaQaResult")] = (
