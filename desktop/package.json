@@ -1,0 +1,40 @@
+{
+  "name": "invisible-layer-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "INVISIBLE LAYER Studio: the Tauri desktop editor over the Shorts engine.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "tauri": "node scripts/tauri.ts",
+    "cargo": "node scripts/cargo.ts",
+    "app": "node scripts/tauri.ts dev",
+    "app:build": "node scripts/tauri.ts build",
+    "check": "npm run typecheck && npm run test && node scripts/cargo.ts test --quiet && node scripts/cargo.ts clippy --quiet -- -D warnings"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/space-grotesk": "5.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "lucide-react": "1.91.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}
