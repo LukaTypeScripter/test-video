@@ -239,6 +239,19 @@ export const RaceGlass = z
   })
   .meta({ id: "RaceGlass", description: "A glass bar, as a capsule: it cracks on hard hits and shatters." });
 
+export const RaceDoor = z
+  .strictObject({
+    ax: z.number().describe("The hinge."),
+    ay: z.number(),
+    bx: z.number().describe("The free end."),
+    by: z.number(),
+    radius: z.number().positive(),
+    period: z.number().positive().describe("Seconds from one opening to the next."),
+    open: z.number().positive().describe("Seconds it stays open each time."),
+    phase: z.number().describe("It is open while (leg clock + phase) modulo period is under open."),
+  })
+  .meta({ id: "RaceDoor", description: "A trapdoor in a ramp: it swings open on a timer and marbles on it drop through." });
+
 export const RaceEntrant = z
   .strictObject({ code: UsState, name: z.string().min(1), color: HexColor, dark: HexColor })
   .meta({ id: "RaceEntrant" });
@@ -269,6 +282,9 @@ export const RaceLeg = z
     glassHitFrames: z.array(z.int()).describe("When a glass bar cracked; pairs with glassHitBlocks."),
     glassHitBlocks: z.array(z.int()),
     glassBreakFrames: z.array(z.int()).describe("Per glass bar, the frame it shatters, or -1 if it holds."),
+    doors: z.array(RaceDoor),
+    doorDropFrames: z.array(z.int()).describe("When a marble dropped through a trapdoor; pairs with doorDropDoors."),
+    doorDropDoors: z.array(z.int()),
     sparkFrames: z.array(z.int()).describe("Hard impacts, for sparks; pairs with sparkX, sparkY, sparkPower."),
     sparkX: z.array(z.number()),
     sparkY: z.array(z.number()),
@@ -305,4 +321,5 @@ export type MusicalKey = z.infer<typeof MusicalKey>;
 export type StatesRaceLayout = z.infer<typeof StatesRaceLayout>;
 export type RaceLeg = z.infer<typeof RaceLeg>;
 export type RaceGlass = z.infer<typeof RaceGlass>;
+export type RaceDoor = z.infer<typeof RaceDoor>;
 export type RaceEntrant = z.infer<typeof RaceEntrant>;

@@ -6,7 +6,8 @@ the rest are knocked out. The last leg leaves one winner.
 
 Courses are built to keep marbles interacting, which is what holds viewers: bumpers that kick
 marbles away, glass that cracks under hits and shatters (a glass floor holds the pack until it
-gives way), windmills that scoop, bottlenecks where the pack jostles and overtakes, pegs, ramps
+gives way), trapdoors in the ramps that swing open on a timer and drop whoever is on them to
+the ramp below, windmills that scoop, bottlenecks where the pack jostles and overtakes, pegs, ramps
 and knobs. The race keeps live positions: the leader wears a crown, a new leader is called out,
 and the places that would be knocked out are marked. A course is taller than the frame; the camera
 follows the front of the race and the fight for the last place that advances down it.
@@ -37,6 +38,7 @@ from numpy.typing import NDArray
 
 from invisible_engine.audio.mixer import SWELL_SECONDS, Event
 from invisible_engine.contracts import (
+    RaceDoor,
     RaceEntrant,
     RaceGlass,
     RaceLeg,
@@ -113,7 +115,11 @@ GLASS_R = 0.08
 GLASS_HP = 2  # hard hits a small glass bar takes
 BREAK_SPEED = 0.9  # the slowest hit that cracks glass
 GLASS_HOLD_S = 1.4  # a glass floor gives way this long after the first marble lands, if not before
-MAX_BALL_R = 0.28
+DOOR_LENGTH = 3.8  # a trapdoor's length, in marble radii: wide enough to drop through
+DOOR_PERIOD = (1.5, 2.0)  # seconds from one opening to the next
+DOOR_OPEN = (0.65, 0.9)  # seconds it stays open
+DOOR_SOUND_GAP_S = 0.12  # one drop sound per trapdoor in this long, when the pack falls together
+MAX_BALL_R = 0.33  # big enough that every flag reads at a glance
 MIN_BALL_R = 0.13
 COURSE_LENGTH = 1.55  # the course's height, in views: the camera follows the race down it
 CAM_TAU_S = 0.3  # how quickly the camera catches up
@@ -126,7 +132,8 @@ RANK_SMOOTH = 9  # frames of progress averaged, so close places do not flicker
 
 # The shape of the loop, in seconds. What is left goes to the races: racing should fill most
 # of a Short, so the waits between legs are short.
-INTRO_S = 1.3  # the question over the grid, before the first gate opens
+INTRO_S = 0.5  # the grid before the first gate opens: the race starts almost at once
+TITLE_S = 2.0  # the question stays over the start of the race this long
 ENTER_S = 0.8  # a new course draws in and the marbles drop into its gate
 SWAP_OUT_S = 0.2  # the old course fading out
 SWAP_IN_S = 0.3  # the new course drawing in
@@ -230,10 +237,19 @@ class Course:
     bumpers: list[tuple[float, float, float]] = field(default_factory=list)
     glass: list[tuple[float, float, float, float, float, int]] = field(default_factory=list)
     floors: set[int] = field(default_factory=set)  # glass that gives way under a waiting pack
+    # trapdoors: hinge, free end, radius, period, open time, phase
+    doors: list[tuple[float, float, float, float, float, float, float, float]] = field(
+        default_factory=list
+    )
     gate: list[tuple[float, float, float, float, float]] = field(default_factory=list)
     gate_y: float = 0.0
     finish: float = 0.0
     spawn: FloatArray = field(default_factory=lambda: np.zeros((0, 2)))
+
+
+def door_open(door: tuple[float, ...], clock: float) -> bool:
+    """A trapdoor is open while (leg clock + phase) modulo its period is under its open time."""
+    return (clock + door[7]) % door[5] < door[6]
 
 
 def _grid(count: int, box: Box, r: float) -> tuple[int, int]:
@@ -270,8 +286,12 @@ def _zigzag(
     r: float,
     count: int,
     bumps: bool = False,
+    doors: bool = False,
 ) -> None:
-    """Ramps zigzagging down, each open at its low end; with bumps, knobs make marbles hop."""
+    """Ramps zigzagging down, each open at its low end; with bumps, knobs make marbles hop.
+
+    With doors, every ramp has a trapdoor partway down: a marble on it when it opens drops to what
+    lies below and skips the rest of the ramp, so places change suddenly."""
     gap = 3.4 * r + 2 * WALL_R  # the opening at each ramp's low end
     span = box.right - box.left - gap
     clear = (3.0 if bumps else 2.8) * r + 2 * WALL_R  # between a ramp's low end and the next one
@@ -288,7 +308,19 @@ def _zigzag(
             a, b = (box.left, y), (box.right - gap, y + drop)
         else:
             a, b = (box.right, y), (box.left + gap, y + drop)
-        c.caps.append((a[0], a[1], b[0], b[1], WALL_R))
+        if doors:  # the ramp in two, with the trapdoor between
+            u0 = rng.uniform(0.3, 0.5)
+            u1 = u0 + DOOR_LENGTH * r / math.hypot(b[0] - a[0], b[1] - a[1])
+            hinge = (a[0] + (b[0] - a[0]) * u0, a[1] + (b[1] - a[1]) * u0)
+            tip = (a[0] + (b[0] - a[0]) * u1, a[1] + (b[1] - a[1]) * u1)
+            c.caps.append((a[0], a[1], hinge[0], hinge[1], WALL_R))
+            c.caps.append((tip[0], tip[1], b[0], b[1], WALL_R))
+            period = rng.uniform(*DOOR_PERIOD)
+            opened = rng.uniform(*DOOR_OPEN)
+            phase = rng.uniform(0.0, period)
+            c.doors.append((hinge[0], hinge[1], tip[0], tip[1], WALL_R, period, opened, phase))
+        else:
+            c.caps.append((a[0], a[1], b[0], b[1], WALL_R))
         if bumps:  # knobs on the ramp's surface, away from both ends
             for u in rng.uniform(0.25, 0.8, size=2):
                 bx = a[0] + (b[0] - a[0]) * u
@@ -407,18 +439,19 @@ def _funnel(c: Course, rng: np.random.Generator, box: Box, y0: float, y1: float,
     c.caps.append((box.right, y0, middle + exit_width / 2, y1, WALL_R))
 
 
-# Every course has something that reacts (bumpers, glass, windmills) and something that packs the
-# marbles together (a bottleneck or a glass floor), so they keep hitting each other; ramps and
-# knobs set the pace.
+# Every course has something that reacts (bumpers, glass, windmills, trapdoors) and something
+# that packs the marbles together (a bottleneck or a glass floor), so they keep hitting each
+# other; ramps and knobs set the pace.
 VARIANTS: list[list[tuple[str, float]]] = [
-    [("bumpers", 0.22), ("neck", 0.1), ("zigzag2", 0.3), ("glass", 0.2), ("bumpy1", 0.18)],
+    [("bumpers", 0.22), ("neck", 0.1), ("doors2", 0.3), ("glass", 0.2), ("bumpy1", 0.18)],
     [("pegs", 0.18), ("glass", 0.22), ("zigzag2", 0.28), ("windmills", 0.17), ("neck", 0.15)],
     [("windmills", 0.2), ("neck", 0.1), ("bumpy2", 0.3), ("bumpers", 0.2), ("zigzag1", 0.2)],
-    [("zigzag2", 0.3), ("glass", 0.25), ("bumpers", 0.25), ("neck", 0.2)],
-    [("glass", 0.22), ("pegs", 0.18), ("neck", 0.1), ("bumpers", 0.22), ("zigzag2", 0.28)],
+    [("doors2", 0.3), ("glass", 0.25), ("bumpers", 0.25), ("neck", 0.2)],
+    [("glass", 0.22), ("pegs", 0.18), ("neck", 0.1), ("bumpers", 0.22), ("doors2", 0.28)],
     [("bumpy2", 0.3), ("windmills", 0.2), ("glass", 0.25), ("zigzag1", 0.25)],
-    [("bumpers", 0.2), ("zigzag2", 0.3), ("windmills", 0.2), ("neck", 0.1), ("pegs", 0.2)],
+    [("bumpers", 0.2), ("doors2", 0.3), ("windmills", 0.2), ("neck", 0.1), ("pegs", 0.2)],
     [("neck", 0.1), ("bumpy2", 0.3), ("glass", 0.25), ("bumpers", 0.2), ("zigzag1", 0.15)],
+    [("doors3", 0.42), ("bumpers", 0.22), ("glass", 0.22), ("neck", 0.14)],
 ]
 
 
@@ -460,7 +493,17 @@ def build_course(rng: np.random.Generator, box: Box, r: float, count: int, varia
         elif name == "neck":
             _neck(c, rng, box, y, y1 - gap, r)
         else:
-            _zigzag(c, rng, box, y, y1 - gap, r, int(name[-1]), bumps=name.startswith("bumpy"))
+            _zigzag(
+                c,
+                rng,
+                box,
+                y,
+                y1 - gap,
+                r,
+                int(name[-1]),
+                bumps=name.startswith("bumpy"),
+                doors=name.startswith("doors"),
+            )
         y = y1
     _funnel(c, rng, box, funnel_top, funnel_bottom, r)
     # the starting grid: a shuffled order, resting on the gate
@@ -487,8 +530,8 @@ def build_course(rng: np.random.Generator, box: Box, r: float, count: int, varia
 class Hit:
     time: float
     ball: int
-    kind: str  # "wall", "peg", "spinner", "ball", "bumper" or "glass"
-    index: int  # the peg's, bumper's or glass bar's index
+    kind: str  # "wall", "peg", "spinner", "ball", "bumper", "glass" or "door" (dropped through)
+    index: int  # the peg's, bumper's, glass bar's or trapdoor's index
     speed: float
     x: float  # where the surfaces touched
     y: float
@@ -623,6 +666,9 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
     landed = np.full(len(glass), np.inf)  # when a marble first touched each glass floor
     cracked: dict[tuple[int, int], float] = {}  # (marble, glass) -> its last crack
     breaks: dict[int, float] = {}
+    doors = np.array(course.doors, dtype=np.float64).reshape(-1, 8)
+    door_e = np.full(len(doors), RESTITUTION["wall"])
+    dropped: set[tuple[int, int]] = set()  # (marble, trapdoor) it fell through
 
     p = course.spawn.copy()
     v = np.zeros((n, 2))
@@ -645,6 +691,12 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
 
     for step in range(steps):
         clock = (step + 1) * dt
+        before = p.copy()
+        shut = (
+            np.nonzero((clock + doors[:, 7]) % doors[:, 5] >= doors[:, 6])[0]
+            if len(doors)
+            else np.zeros(0, dtype=np.int64)
+        )
         v[racing, 1] += GRAVITY * dt
         speed = np.hypot(v[:, 0], v[:, 1])
         v *= np.minimum(1.0, MAX_SPEED / np.maximum(speed, 1e-9))[:, None]
@@ -664,6 +716,21 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
                     record(
                         clock, int(ball), "peg" if is_peg else "wall", index, s, p[ball] - nrm * r
                     )
+            if len(shut):  # a shut trapdoor is part of its ramp
+                balls, _, hit_speed, normal = _contact(
+                    p,
+                    v,
+                    racing,
+                    r,
+                    doors[shut, 0:2],
+                    doors[shut, 2:4],
+                    doors[shut, 4],
+                    door_e[shut],
+                    None,
+                )
+                for ball, s, nrm in zip(balls, hit_speed, normal, strict=True):
+                    if first and s > HIT_SPEED:
+                        record(clock, int(ball), "wall", 0, s, p[ball] - nrm * r)
             if len(bumpers):  # a bumper bounces a marble and kicks it away
                 balls, parts, hit_speed, normal = _contact(
                     p, v, racing, r, bumpers[:, 0:2], bumpers[:, 0:2], bumpers[:, 2], bump_e, None
@@ -712,6 +779,18 @@ def simulate(course: Course, r: float, advance: int, seconds: float, fps: int) -
             for ball, s, point in zip(pair, hit_speed, at, strict=True):
                 if first and s > HIT_SPEED * 1.5:
                     record(clock, int(ball), "ball", 0, s, point)
+        for d in sorted(set(range(len(doors))) - {int(i) for i in shut}):
+            # an open trapdoor: whoever crosses its line going down has dropped through
+            hx, hy, tx, ty = doors[d, :4]
+            k = (ty - hy) / (tx - hx)
+            live = np.nonzero(racing)[0]
+            above = before[live, 1] < hy + k * (before[live, 0] - hx)
+            below = p[live, 1] >= hy + k * (p[live, 0] - hx)
+            over = (p[live, 0] >= min(hx, tx)) & (p[live, 0] <= max(hx, tx))
+            for ball in (int(b) for b in live[above & below & over]):
+                if (ball, d) not in dropped:
+                    dropped.add((ball, d))
+                    record(clock, ball, "door", d, float(np.hypot(v[ball, 0], v[ball, 1])), p[ball])
         for bar in (int(i) for i in np.nonzero(intact)[0]):
             if hp[bar] <= 0 or (bar in course.floors and clock - landed[bar] >= GLASS_HOLD_S):
                 intact[bar] = False
@@ -820,7 +899,12 @@ def _score(run: LegRun, course: Course, budget: float, leads: int) -> float:
     else:
         closeness = 0.0
     action = sum(1 for h in run.hits if h.kind in ("bumper", "glass") or h.speed > SPARK_SPEED)
-    lively = 0.12 * min(leads, 3) + 0.15 * min(action / max(run.end, 1.0) / 4.0, 1.0)
+    drops = sum(1 for h in run.hits if h.kind == "door")
+    lively = (
+        0.12 * min(leads, 3)
+        + 0.15 * min(action / max(run.end, 1.0) / 4.0, 1.0)
+        + 0.12 * min(drops, 3)
+    )
     return float(fit + 0.6 * max(closeness, 0.0) - lively)
 
 
@@ -1039,7 +1123,7 @@ def _events(p: Plan) -> list[Event]:
         last_sound: dict[int, float] = {}
         per_frame: dict[int, list[tuple[float, Hit]]] = {}
         for hit in leg.run.hits:
-            if hit.time <= leg.run.end:
+            if hit.time <= leg.run.end and hit.kind != "door":
                 loud = min(hit.speed / 8.0, 1.0)
                 per_frame.setdefault(round((leg.gate + hit.time) * p.fps), []).append((loud, hit))
         for frame_hits in per_frame.values():
@@ -1073,6 +1157,15 @@ def _events(p: Plan) -> list[Event]:
                 0.5 if floor else 0.32,
                 pan_of(x),
             )
+        door_sounded: dict[int, float] = {}
+        for hit in leg.run.hits:  # a marble dropping through a trapdoor: a low thump and the latch
+            if hit.kind != "door" or hit.time > leg.run.end:
+                continue
+            if hit.time - door_sounded.get(hit.index, -1.0) < DOOR_SOUND_GAP_S:
+                continue
+            door_sounded[hit.index] = hit.time
+            add(leg.gate + hit.time, "pop", _value(1), 0.36, pan_of(hit.x))
+            add(leg.gate + hit.time, "click", 0.6, 0.22, pan_of(hit.x))
         for when, _ in leg.leads:  # a new leader: a quick rising pair
             add(leg.gate + when, "tick", _value(9), 0.3)
             add(leg.gate + when + 0.07, "tick", _value(12), 0.3)
@@ -1275,7 +1368,7 @@ def _scene(p: Plan, t: float) -> list[float]:
     v["gate"] = 1.0 - _ease((t - drawn.gate) / 0.15) if shown == k else 0.0
     clock = t - drawn.gate
     v["qualified"] = float(sum(1 for j in drawn.run.order if drawn.run.finish[j] <= clock))
-    v["title"] = 1.0 - _ease((t - (INTRO_S - 0.4)) / 0.4) if k == 0 else 0.0
+    v["title"] = 1.0 - _ease((t - TITLE_S) / 0.4) if k == 0 else 0.0
     if not last and t >= leg.end:
         v["results"] = _ease((t - leg.end - 0.25) / 0.25)
     elif k > 0 and t < leg.start + RESULTS_HOLD_S + 0.2:  # held over the next course a moment
@@ -1312,7 +1405,7 @@ def _glows(p: Plan) -> dict[tuple[int, int], list[float]]:
     times: dict[tuple[int, int], list[float]] = {}
     for k, leg in enumerate(p.legs):
         for hit in leg.run.hits:
-            if hit.kind in ("peg", "spinner", "bumper") and hit.time <= leg.run.end:
+            if hit.kind in ("peg", "spinner", "bumper", "door") and hit.time <= leg.run.end:
                 times.setdefault((k, hit.ball), []).append(hit.time)
     return times
 
@@ -1344,7 +1437,9 @@ def _sparks(p: Plan, leg: Leg) -> list[tuple[int, float, float, float]]:
     for hit in leg.run.hits:
         if hit.time > leg.run.end:
             continue
-        if hit.kind in ("bumper", "glass"):
+        if hit.kind == "door":
+            power = 0.9
+        elif hit.kind in ("bumper", "glass"):
             power = 0.8
         elif hit.speed >= SPARK_SPEED:
             power = min(hit.speed / 8.0, 1.0)
@@ -1380,6 +1475,7 @@ def layout(p: Plan, schema_version: str) -> StatesRaceLayout:
         peg_hits = hits_of("peg")
         bumper_hits = hits_of("bumper")
         glass_hits = hits_of("glass")
+        door_drops = hits_of("door")
         sparks = _sparks(p, leg)
         legs.append(
             RaceLeg(
@@ -1416,6 +1512,12 @@ def layout(p: Plan, schema_version: str) -> StatesRaceLayout:
                     round((leg.gate + leg.run.breaks[g]) * fps) if g in leg.run.breaks else -1
                     for g in range(len(c.glass))
                 ],
+                doors=[
+                    RaceDoor(ax=ax, ay=ay, bx=bx, by=by, radius=rad, period=pe, open=op, phase=ph)
+                    for ax, ay, bx, by, rad, pe, op, ph in c.doors
+                ],
+                door_drop_frames=[f for f, _ in door_drops],
+                door_drop_doors=[i for _, i in door_drops],
                 spark_frames=[f for f, *_ in sparks],
                 spark_x=[x for _, x, _, _ in sparks],
                 spark_y=[y for _, _, y, _ in sparks],

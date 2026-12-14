@@ -164,6 +164,40 @@ class OrbitGridParams(BaseModel):
     max_radius: Annotated[float, Field(alias="maxRadius", gt=0.0, le=10.0)]
 
 
+class RaceDoor(BaseModel):
+    """
+    A trapdoor in a ramp: it swings open on a timer and marbles on it drop through.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    ax: float
+    """
+    The hinge.
+    """
+    ay: float
+    bx: float
+    """
+    The free end.
+    """
+    by: float
+    radius: Annotated[float, Field(gt=0.0)]
+    period: Annotated[float, Field(gt=0.0)]
+    """
+    Seconds from one opening to the next.
+    """
+    open: Annotated[float, Field(gt=0.0)]
+    """
+    Seconds it stays open each time.
+    """
+    phase: float
+    """
+    It is open while (leg clock + phase) modulo period is under open.
+    """
+
+
 class RaceGlass(BaseModel):
     """
     A glass bar, as a capsule: it cracks on hard hits and shatters.
@@ -428,6 +462,12 @@ class RaceLeg(BaseModel):
     """
     Per glass bar, the frame it shatters, or -1 if it holds.
     """
+    doors: list[RaceDoor]
+    door_drop_frames: Annotated[list[int], Field(alias="doorDropFrames")]
+    """
+    When a marble dropped through a trapdoor; pairs with doorDropDoors.
+    """
+    door_drop_doors: Annotated[list[int], Field(alias="doorDropDoors")]
     spark_frames: Annotated[list[int], Field(alias="sparkFrames")]
     """
     Hard impacts, for sparks; pairs with sparkX, sparkY, sparkPower.

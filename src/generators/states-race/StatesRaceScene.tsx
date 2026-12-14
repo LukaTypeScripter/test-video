@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { useBrandFonts } from "../../brand/fonts.ts";
 import { colors, fonts } from "../../brand/tokens.ts";
-import { type RaceGlass, type RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
+import { type RaceDoor, type RaceGlass, type RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
 import { channelValue, type Motion } from "../../lib/motion.ts";
 import type { GeneratorSceneProps } from "../registry.ts";
 import {
@@ -12,6 +12,8 @@ import {
   type CourseHits,
   camera,
   courseHits,
+  doorSwing,
+  doorWarn,
   flashAt,
   GOLD,
   glassAt,
@@ -185,6 +187,7 @@ function drawCourse(
   }
   drawBumpers(ctx, leg, hits, cam, frame, ease);
   drawGlass(ctx, leg, hits, cam, frame, ease, fps);
+  drawDoors(ctx, leg, hits, cam, frame, clock, ease);
   // the gate: two doors that slide into the walls
   const b = bounds(leg);
   if (gate > 0.001) {
@@ -236,6 +239,58 @@ function drawCourse(
     ctx.fillStyle = flare;
     ctx.fillRect(x0, y0 - 60, x1 - x0, 120);
   }
+}
+
+const DOOR_AMBER: Rgb = [255, 160, 40];
+
+/** One trapdoor's flap at its swing: from the hinge, turned toward hanging straight down. */
+function doorTip(door: RaceDoor, swing: number, ease: number): [number, number] {
+  const length = Math.hypot(door.bx - door.ax, door.by - door.ay) * ease;
+  const shut = Math.atan2(door.by - door.ay, door.bx - door.ax);
+  const angle = shut + (Math.PI / 2 - shut) * 0.9 * swing;
+  return [door.ax + Math.cos(angle) * length, door.ay + Math.sin(angle) * length];
+}
+
+/** Trapdoors: amber flaps in the ramps. One blinks just before it opens, swings down, and flares when a marble drops through. */
+function drawDoors(ctx: CanvasRenderingContext2D, leg: RaceLeg, hits: CourseHits, cam: Camera, frame: number, clock: number, ease: number): void {
+  const s = cam.scale * cam.zoom;
+  leg.doors.forEach((door: RaceDoor, i) => {
+    const swing = doorSwing(door, clock);
+    // the blink runs on the leg clock, which carries on across the loop seam
+    const warn = doorWarn(door, clock) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 7 * clock));
+    const flash = flashAt(hits.doors.get(i), frame, 5);
+    const [ax, ay] = toPixel(cam, door.ax, door.ay);
+    const [tx, ty] = doorTip(door, swing, ease);
+    const [bx, by] = toPixel(cam, tx, ty);
+    if (swing > 0.02) {
+      // the hole it leaves in the ramp
+      const [gx, gy] = toPixel(cam, door.bx, door.by);
+      ctx.strokeStyle = rgba(DOOR_AMBER, 0.35 * swing * ease);
+      ctx.lineWidth = 0.5 * door.radius * s;
+      ctx.setLineDash([0.18 * s * door.radius * 4, 0.12 * s * door.radius * 4]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    neon(
+      ctx,
+      () => {
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      },
+      shade(DOOR_AMBER, 0.55 * Math.max(flash, warn)),
+      2.3 * door.radius * s * (1 + 0.5 * flash),
+      ease,
+      0.25 + 0.75 * Math.max(flash, warn),
+    );
+    // the hinge pin
+    ctx.fillStyle = rgba([255, 255, 255], 0.9 * ease);
+    ctx.beginPath();
+    ctx.arc(ax, ay, 1.5 * door.radius * s, 0, 2 * Math.PI);
+    ctx.fill();
+  });
 }
 
 /** Round bumpers: a neon ring round a bright core that swells and throws a shock ring when it kicks. */

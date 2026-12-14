@@ -188,7 +188,7 @@ const Hud: React.FC<{ layout: StatesRaceLayout; motion: Motion; scene: Motion; f
   );
 };
 
-/** The opening question over the waiting grid: the hook. */
+/** The opening question, at the top over the start of the race (the race starts at once): the hook, and the ask to comment. */
 const Title: React.FC<{ scene: Motion }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
@@ -198,11 +198,11 @@ const Title: React.FC<{ scene: Motion }> = ({ scene }) => {
   // a heartbeat on the race clock, which runs on across the loop seam
   const beat = Math.sin(2 * Math.PI * 1.4 * channelValue(scene, frame, "clock")) ** 2;
   return (
-    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 0.36 * height, opacity: title }}>
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 0.016 * height, opacity: title }}>
       <div
         style={{
           textAlign: "center",
-          padding: `${0.03 * unit}px ${0.05 * unit}px`,
+          padding: `${0.016 * unit}px ${0.045 * unit}px`,
           borderRadius: 0.03 * unit,
           background: "rgba(8, 13, 23, 0.72)",
           border: `${0.004 * unit}px solid rgba(255, 209, 102, 0.6)`,
@@ -210,15 +210,12 @@ const Title: React.FC<{ scene: Motion }> = ({ scene }) => {
           transform: `scale(${(0.92 + 0.08 * title) * (1 + 0.035 * beat)})`,
         }}
       >
-        <Label size={0.12 * unit} spacing="0.01em">
-          WHICH STATE
+        <Label size={0.075 * unit} spacing="0.01em">
+          WHICH STATE <span style={{ color: GOLD }}>WINS?</span>
         </Label>
-        <Label size={0.12 * unit} color={GOLD} spacing="0.01em">
-          WINS?
-        </Label>
-        <div style={{ height: 0.02 * unit }} />
-        <Label size={0.04 * unit} color={colors.muted} weight={500} spacing="0.14em">
-          PICK YOURS BEFORE THE GATE OPENS
+        <div style={{ height: 0.008 * unit }} />
+        <Label size={0.036 * unit} color={GOLD} weight={600} spacing="0.14em">
+          COMMENT YOUR PICK
         </Label>
       </div>
     </AbsoluteFill>

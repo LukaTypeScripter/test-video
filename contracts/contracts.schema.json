@@ -800,6 +800,55 @@
         "fail"
       ]
     },
+    "RaceDoor": {
+      "type": "object",
+      "properties": {
+        "ax": {
+          "type": "number",
+          "description": "The hinge."
+        },
+        "ay": {
+          "type": "number"
+        },
+        "bx": {
+          "type": "number",
+          "description": "The free end."
+        },
+        "by": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "period": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Seconds from one opening to the next."
+        },
+        "open": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Seconds it stays open each time."
+        },
+        "phase": {
+          "type": "number",
+          "description": "It is open while (leg clock + phase) modulo period is under open."
+        }
+      },
+      "required": [
+        "ax",
+        "ay",
+        "bx",
+        "by",
+        "radius",
+        "period",
+        "open",
+        "phase"
+      ],
+      "additionalProperties": false,
+      "description": "A trapdoor in a ramp: it swings open on a timer and marbles on it drop through."
+    },
     "RaceEntrant": {
       "type": "object",
       "properties": {
@@ -1005,6 +1054,25 @@
           },
           "description": "Per glass bar, the frame it shatters, or -1 if it holds."
         },
+        "doors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaceDoor"
+          }
+        },
+        "doorDropFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When a marble dropped through a trapdoor; pairs with doorDropDoors."
+        },
+        "doorDropDoors": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
         "sparkFrames": {
           "type": "array",
           "items": {
@@ -1071,6 +1139,9 @@
         "glassHitFrames",
         "glassHitBlocks",
         "glassBreakFrames",
+        "doors",
+        "doorDropFrames",
+        "doorDropDoors",
         "sparkFrames",
         "sparkX",
         "sparkY",

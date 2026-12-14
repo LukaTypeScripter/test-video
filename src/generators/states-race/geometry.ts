@@ -1,4 +1,4 @@
-import type { RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
+import type { RaceDoor, RaceLeg, StatesRaceLayout } from "../../domain/contracts/generator.ts";
 
 /** One neon colour per leg, so every leg's course looks new. */
 export const LEG_COLORS = ["#00D6C9", "#FF4FD8", "#FFB547", "#7CFF6B", "#6FA8FF", "#FF7A6B"] as const;
@@ -111,6 +111,8 @@ export interface CourseHits {
   pegs: Map<number, number[]>;
   bumpers: Map<number, number[]>;
   glass: Map<number, number[]>;
+  /** When a marble dropped through each trapdoor. */
+  doors: Map<number, number[]>;
 }
 
 export function courseHits(leg: RaceLeg): CourseHits {
@@ -118,7 +120,31 @@ export function courseHits(leg: RaceLeg): CourseHits {
     pegs: pegHits(leg),
     bumpers: framesBy(leg.bumperHitFrames, leg.bumperHitBumpers),
     glass: framesBy(leg.glassHitFrames, leg.glassHitBlocks),
+    doors: framesBy(leg.doorDropFrames, leg.doorDropDoors),
   };
+}
+
+/** Seconds a trapdoor takes to swing open or shut. */
+export const DOOR_SWING_S = 0.12;
+
+/** Where a trapdoor is in its cycle at a leg-clock time: seconds since it last started opening. */
+function doorCycle(door: RaceDoor, clock: number): number {
+  return (((clock + door.phase) % door.period) + door.period) % door.period;
+}
+
+/** How far a trapdoor hangs open at a leg-clock time: 0 shut, 1 fully open. Open on the same clock as the physics. */
+export function doorSwing(door: RaceDoor, clock: number): number {
+  const u = doorCycle(door, clock);
+  if (u >= door.open) return 0;
+  return Math.min(1, u / DOOR_SWING_S, (door.open - u) / DOOR_SWING_S);
+}
+
+/** 0 to 1 over the moment before a trapdoor opens, so viewers see it coming. */
+export function doorWarn(door: RaceDoor, clock: number, lead = 0.4): number {
+  const u = doorCycle(door, clock);
+  if (u < door.open) return 0;
+  const until = door.period - u;
+  return until < lead ? 1 - until / lead : 0;
 }
 
 export interface GlassState {

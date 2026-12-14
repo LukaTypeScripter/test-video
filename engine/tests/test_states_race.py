@@ -259,3 +259,67 @@ def test_new_sounds_follow_the_course() -> None:
     assert {"pop", "shatter"} <= kinds
     breaks = sum(len(leg.run.breaks) for leg in p.legs)
     assert sum(1 for e in p.events if e.kind == "shatter") == breaks
+
+
+SOUTH = ("TX", "FL", "GA", "NC", "TN", "AL", "LA", "SC")
+
+
+def test_trapdoors_open_on_the_clock_the_renderer_uses() -> None:
+    # open while (clock + 0.5) mod 2 < 0.8, as doorSwing reads it in the scene
+    door = (0.0, 0.0, 1.0, 0.0, 0.06, 2.0, 0.8, 0.5)
+    assert not sr.door_open(door, 1.0)
+    assert sr.door_open(door, 1.9)
+    assert not sr.door_open(door, 2.35)
+    assert sr.door_open(door, 3.9)
+    assert sr.door_open(door, -0.1)
+
+
+def _floor_with_a_door(period: float, opened: float, phase: float) -> sr.Course:
+    """A flat floor in three parts, the middle one a trapdoor, with one marble resting on it."""
+    box = sr.box_for(1080, 1920)
+    y = box.top + 2.0
+    c = sr.Course(finish=y + 3.0)
+    c.caps += [(box.left, y, 3.0, y, sr.WALL_R), (4.2, y, box.right, y, sr.WALL_R)]
+    c.doors.append((3.0, y, 4.2, y, sr.WALL_R, period, opened, phase))
+    c.spawn = np.array([[3.6, y - sr.WALL_R - 0.3 - 0.001]])
+    return c
+
+
+def test_a_shut_trapdoor_holds_a_marble_and_an_open_one_drops_it() -> None:
+    shut = sr.simulate(_floor_with_a_door(100.0, 0.01, 50.0), 0.3, 1, 1.5, FPS)
+    assert shut.time_up
+    assert not [h for h in shut.hits if h.kind == "door"]
+    floor_y = sr.box_for(1080, 1920).top + 2.0
+    assert floor_y - 0.4 < shut.end_pos[0, 1] < floor_y  # still resting on the shut door
+    opened = sr.simulate(_floor_with_a_door(100.0, 99.0, 0.0), 0.3, 1, 1.5, FPS)
+    assert not opened.time_up and opened.order == [0]
+    drops = [h for h in opened.hits if h.kind == "door"]
+    assert len(drops) == 1 and drops[0].index == 0
+
+
+def test_trapdoor_courses_drop_marbles_and_report_them() -> None:
+    p = plan(SOUTH, 3, 30.0, 4)
+    layout = make(SOUTH, 3, 30.0, 4).layout
+    assert isinstance(layout, StatesRaceLayout)
+    assert all(leg.course.doors for leg in p.legs)
+    assert not any(leg.run.time_up for leg in p.legs)
+    drops = 0
+    for leg, laid in zip(p.legs, layout.legs, strict=True):
+        assert len(laid.doors) == len(leg.course.doors)
+        assert len(laid.door_drop_frames) == len(laid.door_drop_doors)
+        assert all(0 <= d < len(laid.doors) for d in laid.door_drop_doors)
+        assert all(laid.gate_frame <= f <= laid.end_frame + 1 for f in laid.door_drop_frames)
+        drops += len(laid.door_drop_frames)
+    assert drops >= 3
+    thumps = [e for e in p.events if e.kind == "pop" and e.value == pytest.approx(1 / 14)]
+    assert 1 <= len(thumps) <= drops
+
+
+def test_the_race_starts_at_once_under_the_question() -> None:
+    p = plan(SOUTH, 3, 30.0, 4)
+    out = make(SOUTH, 3, 30.0, 4)
+    title = sr.SCENE_CHANNELS.index("title")
+    assert p.legs[0].gate == pytest.approx(sr.INTRO_S) and sr.INTRO_S <= 0.6
+    assert out.scene[round(1.5 * FPS), 0, title] == 1.0  # still up while the marbles race
+    assert out.scene[round((sr.TITLE_S + 0.5) * FPS), 0, title] == 0.0
+    assert sum(leg.run.end for leg in p.legs) / 30.0 > 0.6

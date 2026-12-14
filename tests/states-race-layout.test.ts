@@ -4,6 +4,8 @@ import {
   bounds,
   camera,
   courseHits,
+  doorSwing,
+  doorWarn,
   flashAt,
   glassAt,
   hash01,
@@ -68,6 +70,9 @@ function leg(index: number, entrants: number[], order: number[], eliminated: num
     glassHitFrames: [140, 150, 160],
     glassHitBlocks: [0, 0, 1],
     glassBreakFrames: [index === 0 ? 170 : -1, -1],
+    doors: [{ ax: 2, ay: 6, bx: 3, by: 6.2, radius: 0.06, period: 2, open: 0.8, phase: 0.5 }],
+    doorDropFrames: index === 0 ? [130, 131] : [],
+    doorDropDoors: index === 0 ? [0, 0] : [],
     sparkFrames: [120, 120, 140],
     sparkX: [4, 4.1, 3],
     sparkY: [9, 9.1, 12],
@@ -139,6 +144,23 @@ describe("states-race layout", () => {
     expect(glassAt(first, hits, 0, 175)).toEqual({ cracks: 2, brokenFor: 5 });
     expect(glassAt(first, hits, 1, 400)).toEqual({ cracks: 1, brokenFor: -1 });
     expect(hits.bumpers.get(0)).toEqual([120]);
+  });
+
+  it("swings trapdoors open on the leg clock, warns before, and pairs drops with doors", () => {
+    const first = layout.legs[0] as RaceLeg;
+    const door = first.doors[0] as RaceLeg["doors"][number];
+    // open while (clock + 0.5) mod 2 < 0.8: from clock 1.5 to 2.3, then 3.5 to 4.3
+    expect(doorSwing(door, 1.0)).toBe(0);
+    expect(doorSwing(door, 1.56)).toBeCloseTo(0.5, 5);
+    expect(doorSwing(door, 1.9)).toBe(1);
+    expect(doorSwing(door, 2.24)).toBeCloseTo(0.5, 5);
+    expect(doorSwing(door, 2.35)).toBe(0);
+    expect(doorSwing(door, 3.9)).toBe(1); // the next opening
+    expect(doorSwing(door, -0.1)).toBe(1); // before the gate: the cycle runs backwards too (−0.5 to 0.3)
+    expect(doorWarn(door, 1.0)).toBe(0); // 0.5 s to go
+    expect(doorWarn(door, 1.3)).toBeCloseTo(0.5, 5);
+    expect(doorWarn(door, 1.9)).toBe(0); // open, not warning
+    expect(courseHits(first).doors.get(0)).toEqual([130, 131]);
   });
 
   it("calls the newest lead change for a moment", () => {
