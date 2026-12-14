@@ -19,6 +19,8 @@
     "bench": "node scripts/bench.ts",
     "still": "node scripts/still.ts",
     "studio": "node scripts/studio.ts",
+    "desktop": "node desktop/scripts/tauri.ts dev",
+    "desktop:build": "node desktop/scripts/tauri.ts build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "py": "node scripts/py.ts",
