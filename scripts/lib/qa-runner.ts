@@ -73,8 +73,8 @@ export function shortRecordChecks(short: ShortFile): QaCheck[] {
       status: seconds >= SHORT_SECONDS.min && seconds <= SHORT_SECONDS.max ? "pass" : "warn",
       message:
         seconds >= SHORT_SECONDS.min && seconds <= SHORT_SECONDS.max
-          ? `${seconds.toFixed(1)} s is inside the 15–45 s Shorts range`
-          : `${seconds.toFixed(1)} s is outside the 15–45 s Shorts range (acceptable only for tests)`,
+          ? `${seconds.toFixed(1)} s is inside the ${SHORT_SECONDS.min}–${SHORT_SECONDS.max} s Shorts range`
+          : `${seconds.toFixed(1)} s is outside the ${SHORT_SECONDS.min}–${SHORT_SECONDS.max} s Shorts range (acceptable only for tests)`,
       details: { seconds },
     },
     {

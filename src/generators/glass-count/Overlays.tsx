@@ -5,10 +5,12 @@ import type { GlassCountLayout, RaceEntrant } from "../../domain/contracts/gener
 import { channelValue, type Motion } from "../../lib/motion.ts";
 import { GOLD } from "../states-race/geometry.ts";
 import { FlagDisc, type Flags } from "../states-race/Overlays.tsx";
+import { titleBeat } from "./beat.ts";
 
 const HOT = "#FF6A54";
 const CYAN = "#00D6C9";
 const POP_FRAMES = 8;
+
 
 const Label: React.FC<{ children: React.ReactNode; size: number; color?: string; weight?: number; spacing?: string; mono?: boolean }> = ({
   children,
@@ -36,8 +38,9 @@ const Label: React.FC<{ children: React.ReactNode; size: number; color?: string;
 /** The question, on screen the whole time. */
 const Title: React.FC<{ scene: Motion; unit: number; height: number }> = ({ scene, unit, height }) => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
   const shown = channelValue(scene, frame, "title");
-  const beat = Math.sin((2 * Math.PI * frame) / 42) ** 2;
+  const beat = titleBeat(frame, durationInFrames);
   return (
     <div
       style={{
