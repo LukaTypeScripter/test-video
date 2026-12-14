@@ -241,7 +241,8 @@ function drawCourse(
   }
 }
 
-const DOOR_AMBER: Rgb = [255, 160, 40];
+// hot orange with dark hazard stripes: it reads as a trapdoor on every leg colour, the gold final included
+const DOOR_AMBER: Rgb = [255, 96, 48];
 
 /** One trapdoor's flap at its swing: from the hinge, turned toward hanging straight down. */
 function doorTip(door: RaceDoor, swing: number, ease: number): [number, number] {
@@ -285,6 +286,18 @@ function drawDoors(ctx: CanvasRenderingContext2D, leg: RaceLeg, hits: CourseHits
       ease,
       0.25 + 0.75 * Math.max(flash, warn),
     );
+    const stripe = 2.6 * door.radius * s;
+    ctx.save();
+    ctx.lineCap = "butt";
+    ctx.globalCompositeOperation = "source-over";
+    ctx.setLineDash([stripe, stripe]);
+    ctx.strokeStyle = rgba([12, 14, 22], 0.8 * ease * (1 - 0.6 * flash));
+    ctx.lineWidth = 1.7 * door.radius * s;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.restore();
     // the hinge pin
     ctx.fillStyle = rgba([255, 255, 255], 0.9 * ease);
     ctx.beginPath();
