@@ -52,15 +52,28 @@ function NumberField({
   );
 }
 
-function StatesPicker({ form, set, flagsDir }: { form: NewShortForm; set: (patch: Partial<NewShortForm>) => void; flagsDir: string | null }) {
+function StatesPicker({
+  form,
+  set,
+  flagsDir,
+  counted = "racing",
+}: {
+  form: NewShortForm;
+  set: (patch: Partial<NewShortForm>) => void;
+  flagsDir: string | null;
+  counted?: string;
+}) {
   const chosen = new Set(form.states);
   const toggle = (code: string) => set({ states: inRosterOrder(chosen.has(code) ? form.states.filter((s) => s !== code) : [...form.states, code]) });
   return (
     <div className="field">
       <div className="field-label">
-        States <span className="counter">{form.states.length} racing</span>
+        States <span className="counter">{form.states.length} {counted}</span>
       </div>
       <div className="chip-row">
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => set({ states: [...ALL_STATES] })} disabled={form.states.length === ALL_STATES.length}>
+          All 50
+        </button>
         {REGIONS.map((region) => (
           <button key={region.name} type="button" className="btn btn-sm btn-ghost" onClick={() => set({ states: inRosterOrder(region.states) })}>
             {region.name}
@@ -70,7 +83,7 @@ function StatesPicker({ form, set, flagsDir }: { form: NewShortForm; set: (patch
           Clear
         </button>
       </div>
-      <div className="state-grid" role="group" aria-label="Racing states">
+      <div className="state-grid" role="group" aria-label="Chosen states">
         {ALL_STATES.map((code) => (
           <label key={code} className={chosen.has(code) ? "state is-on" : "state"} title={STATE_NAMES[code]}>
             <input type="checkbox" checked={chosen.has(code)} onChange={() => toggle(code)} />
@@ -110,7 +123,9 @@ export function NewShort() {
     if (task?.folder) navigate({ name: "short", folder: task.folder, tab: "review" });
   };
 
-  const selectGenerator = (generator: GeneratorType) => set({ generator });
+  // The glass count is a full-minute number guess with every state; the others keep the creator's choices.
+  const selectGenerator = (generator: GeneratorType) =>
+    set(generator === "glass-count" && draft.states.length < 20 ? { generator, states: [...ALL_STATES], seconds: 60 } : { generator });
 
   return (
     <div className="screen screen-form">
@@ -150,6 +165,12 @@ export function NewShort() {
               <div className="field-pair">
                 <NumberField label="Legs" value={form.legs} min={1} max={12} onChange={(legs) => set({ legs })} hint="Each leg is a new course; the last leaves one winner." />
               </div>
+            </>
+          )}
+          {form.generator === "glass-count" && (
+            <>
+              <StatesPicker form={form} set={set} flagsDir={engine?.flagsDir ?? null} counted="marbles" />
+              <p className="field-hint">20 to 50 states. They drop in an order shuffled by the seed; the glass breaks when the physics says so.</p>
             </>
           )}
           {form.generator === "escape-rings" && (

@@ -3,6 +3,7 @@
 import {
   EscapeRingsParams,
   GeneratorSpec,
+  GlassCountParams,
   NOTE_NAMES,
   OrbitGridParams,
   SoundDesign,
@@ -13,14 +14,15 @@ import { defaultSound, SHORT_SECONDS, VARIATION_NOTE_MIN } from "@engine/domain/
 
 export type GeneratorType = GeneratorSpec["type"];
 
-/** Newest format first: the states race is the channel's daily Short. */
-export const GENERATOR_TYPES: readonly GeneratorType[] = ["states-race", "escape-rings", "sorting-machine", "orbit-grid"];
+/** Newest format first. */
+export const GENERATOR_TYPES: readonly GeneratorType[] = ["glass-count", "states-race", "escape-rings", "sorting-machine", "orbit-grid"];
 
 const description = (schema: { meta(): { description?: string | undefined } | undefined }): string => schema.meta()?.description ?? "";
 
 /** Each generator's description, from its contract. */
 export const GENERATOR_DESCRIPTIONS: Record<GeneratorType, string> = {
   "states-race": description(StatesRaceParams),
+  "glass-count": description(GlassCountParams),
   "escape-rings": description(EscapeRingsParams),
   "sorting-machine": description(SortingMachineParams),
   "orbit-grid": description(OrbitGridParams),
@@ -117,7 +119,26 @@ export function generatorDraft(form: NewShortForm): unknown {
       return { type: "escape-rings", rings: form.escapeRings };
     case "states-race":
       return { type: "states-race", states: form.states, legs: form.legs };
+    case "glass-count":
+      return { type: "glass-count", states: dropOrder(form.states, form.seed) };
   }
+}
+
+/** The order the marbles drop in: the chosen states shuffled by the seed, the same for the same seed. */
+export function dropOrder(states: readonly string[], seed: number): string[] {
+  const order = [...states];
+  let h = (seed >>> 0) ^ 0x9e3779b9;
+  const next = () => {
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+    h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  };
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j] as string, order[i] as string];
+  }
+  return order;
 }
 
 export type FormField = "id" | "title" | "slug" | "note" | "seconds" | "fps" | "seed" | "sound" | "params";
@@ -190,6 +211,9 @@ export function makeShortFlags(form: NewShortForm, spec: GeneratorSpec): [string
       break;
     case "states-race":
       flags.push(["states", spec.states.join(",")], ["legs", String(spec.legs)]);
+      break;
+    case "glass-count":
+      flags.push(["states", spec.states.join(",")]);
       break;
   }
   flags.push(["seconds", String(form.seconds)], ["fps", String(form.fps)], ["seed", String(form.seed)], ["note", form.note.trim()]);

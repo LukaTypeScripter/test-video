@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkForm, defaultForm, GENERATOR_DESCRIPTIONS, makeShortFlags, nextShortId, type NewShortForm, slugify } from "../src/lib/newShort.ts";
+import { ALL_STATES } from "../src/lib/states.ts";
+import { checkForm, defaultForm, dropOrder, GENERATOR_DESCRIPTIONS, makeShortFlags, nextShortId, type NewShortForm, slugify } from "../src/lib/newShort.ts";
 
 const folders = ["S0006-south-8-doors", "S0002-sort-64", "S0005-states-8-live"];
 
@@ -84,5 +85,27 @@ describe("the New Short form", () => {
     expect(check.errors).toEqual({});
     expect(check.warnings.seconds).toContain("15–60 s");
     expect(checkForm(form({ id: "S0008", seconds: 60 }), new Set()).warnings).toEqual({});
+  });
+
+  it("drops the glass count's marbles in an order the seed shuffles", () => {
+    const all = [...ALL_STATES];
+    const order = dropOrder(all, 7);
+    expect([...order].sort()).toEqual([...all].sort());
+    expect(order).not.toEqual(all);
+    expect(dropOrder(all, 7)).toEqual(order);
+    expect(dropOrder(all, 8)).not.toEqual(order);
+  });
+
+  it("needs at least 20 states for the glass count and passes them in drop order", () => {
+    const few = checkForm(form({ id: "S0008", generator: "glass-count", seconds: 60 }), new Set());
+    expect(few.errors.params).toMatch(/^states: /);
+    const full = form({ id: "S0008", generator: "glass-count", states: [...ALL_STATES], seconds: 60, seed: 3 });
+    const check = checkForm(full, new Set());
+    expect(check.errors).toEqual({});
+    if (!check.spec) throw new Error("expected a spec");
+    const flags = new Map(makeShortFlags(full, check.spec));
+    expect(flags.get("generator")).toBe("glass-count");
+    expect(flags.get("states")).toBe(dropOrder(ALL_STATES, 3).join(","));
+    expect(flags.has("legs")).toBe(false);
   });
 });
