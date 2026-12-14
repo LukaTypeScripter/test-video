@@ -4,8 +4,20 @@
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** the creator watches S0005 and decides whether it goes up. Neither S0004 nor S0005
-is uploaded or scheduled without the creator's approval for that video.
+**Next action:** the creator makes S0005 (video `F0Ve3Yt2EP8`) public in YouTube Studio. If Studio
+shows it locked as Private (Google's rule for unaudited API projects), the creator uploads the same
+file by hand or asks Claude to upload it through Studio in Chrome. S0004 stays unuploaded.
+
+## S0005 uploaded (2026-12-14)
+
+- Creator, after watching `final-v003.mp4`: "lets upload". Recorded with `npm run approve`.
+- Creator's answers: made for kids **yes** (their legal decision; YouTube turns comments off, so
+  the "COMMENT YOUR STATE" ending gets no replies and the description no longer asks for comments);
+  upload by **API, Private**; visibility **public right away** (the creator flips it in Studio:
+  the uploader only uploads Private).
+- `upload.json`: "8 States Marble Race: Which State Wins? 🏁", category 24 (Entertainment), 8 tags,
+  no cover. Uploaded in 14.0 s as Private: video `F0Ve3Yt2EP8`; `npm run youtube -- stats` shows it
+  on "Invisible Layer" as private. Studio: https://studio.youtube.com/video/F0Ve3Yt2EP8/edit
 
 ## Creator feedback on S0004 (2026-12-14)
 
