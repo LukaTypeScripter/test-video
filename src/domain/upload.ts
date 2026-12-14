@@ -102,7 +102,24 @@ export function uploadProblems({ short, metadata, qa, renderSize }: UploadCheck)
   if (metadata.madeForKids === undefined) {
     problems.push('upload.json: "madeForKids" is not set. It is the creator\'s legal decision (true or false)');
   }
+  for (const words of machineMentions(metadata)) {
+    problems.push(`upload.json says the video is made by code or AI ("${words}"): the creator never wants that said`);
+  }
   return problems;
+}
+
+/**
+ * The creator's rule (2026-12-14): a title or description never says the video was generated from
+ * code, by a program or by AI. Matches the wordings that say so.
+ */
+const MADE_BY_MACHINE = /\b(generated|made|created|rendered|produced)\s+(from|with|by|in)\s+(code|a program|software|AI|an AI)\b|\bcode[- ]generated\b|\bAI[- ]generated\b/i;
+
+/** What in the title or description says the video was made by code or AI; empty when nothing does. */
+export function machineMentions(meta: Pick<UploadMetadata, "title" | "description">): string[] {
+  return [meta.title, meta.description].flatMap((text) => {
+    const found = MADE_BY_MACHINE.exec(text);
+    return found ? [found[0]] : [];
+  });
 }
 
 /** The 11-character video id from an id or any YouTube link (watch, shorts, youtu.be, Studio). */

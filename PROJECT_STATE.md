@@ -10,6 +10,12 @@ after upload; YouTube Analytics had no watch-time numbers yet.
 
 ## Daily plan and S0006 (2026-12-14)
 
+- Creator, on the descriptions: "why you have this in description generated from code ? delete that
+  line and never say". Claude removed "Original physics simulation, animation and sound, generated
+  from code." from S0005 (public) and S0006 (scheduled) in Studio (both "Changes saved"), and from
+  the local drafts of S0002, S0003, S0005 and S0006. The uploader now refuses any title or
+  description that says a video is made by code or AI (`machineMentions` in `src/domain/upload.ts`).
+
 - Creator asked whether to upload daily; Claude recommended one Short a day, each one really
   different (YouTube's "inauthentic content" rule refuses to pay channels for near-identical videos), at a fixed US
   time, each approved by the creator, made in weekly batches. Creator: "lets create new video, better one with

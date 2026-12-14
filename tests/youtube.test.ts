@@ -8,6 +8,7 @@ import {
   approvedRender,
   tagsLength,
   UploadMetadata,
+  machineMentions,
   uploadProblems,
   videoIdFrom,
   videoResource,
@@ -124,6 +125,15 @@ describe("upload gates", () => {
     expect(uploadProblems({ ...ok, qa: qa({ verdict: "fail" }) }).join()).toMatch(/failed QA/);
     expect(uploadProblems({ ...ok, qa: qa({ render: "output/final-v002.mp4" }) }).join()).toMatch(/not the approved/);
     expect(uploadProblems({ ...ok, renderSize: 999 }).join()).toMatch(/changed after QA/);
+  });
+
+  it("refuses a title or description that says the video is made by code or AI", () => {
+    const line = "Original physics simulation, animation and sound, generated from code.";
+    expect(machineMentions({ title: META.title, description: `Race!\n\n${line}` })).toEqual(["generated from code"]);
+    expect(machineMentions({ title: "AI-generated marble race", description: "" })).toEqual(["AI-generated"]);
+    expect(machineMentions({ title: "Which state wins?", description: "Comment your pick!" })).toEqual([]);
+    const said = { ...ok, metadata: { ...META, description: line } };
+    expect(uploadProblems(said).join()).toMatch(/made by code or AI/);
   });
 
   it("refuses until made-for-kids is set, and never uploads twice", () => {

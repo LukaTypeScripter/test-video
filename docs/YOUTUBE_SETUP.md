@@ -62,6 +62,11 @@ the connected channel's name.
   restriction, Google offers an audit:
   https://support.google.com/youtube/contact/yt_api_form
 
+## What a title or description never says
+
+The creator's rule (2026-12-14): never write that a video is generated from code, made by a program
+or by AI. `npm run youtube -- check` and `upload` refuse an `upload.json` that says so.
+
 ## How a Short goes out
 
 1. Claude makes the Short, renders it, runs QA, and writes `upload.json` (title, description,
