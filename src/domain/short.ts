@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Dimension, Fps, PositiveInt, SchemaVersion } from "./contracts/common.ts";
-import { GeneratorSpec, SoundDesign } from "./contracts/generator.ts";
+import { GeneratorSpec, NOTE_NAMES, SoundDesign } from "./contracts/generator.ts";
 
 export const ShortStatus = z.enum(["draft", "generated", "previewed", "rendered", "approved", "uploaded"]);
 
@@ -71,3 +71,15 @@ export type YouTubeUpload = z.infer<typeof YouTubeUpload>;
 
 /** Shorts are 15–45 seconds (spec §26.2). Shorter test items are allowed but flagged by QA. */
 export const SHORT_SECONDS = { min: 15, max: 45 } as const;
+
+/**
+ * The sound a Short gets when none is chosen: glass in a major pentatonic key picked from the seed.
+ * Stepping by fifths makes neighbouring seeds land in distant keys, so a run of Shorts varies.
+ */
+export function defaultSound(seed: number): SoundDesign {
+  return {
+    key: { tonic: NOTE_NAMES[(seed * 7) % 12] ?? "C", scale: "major-pentatonic" },
+    material: "glass",
+    reverb: 0.3,
+  };
+}

@@ -1,14 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SCHEMA_VERSION } from "../../src/domain/contracts/common.ts";
-import {
-  GeneratorJob,
-  GeneratorResult,
-  type GeneratorSpec,
-  NOTE_NAMES,
-  type SoundDesign,
-} from "../../src/domain/contracts/generator.ts";
-import { ShortFile, type ShortStatus } from "../../src/domain/short.ts";
+import { GeneratorJob, GeneratorResult, type GeneratorSpec, type SoundDesign } from "../../src/domain/contracts/generator.ts";
+import { defaultSound, ShortFile, type ShortStatus } from "../../src/domain/short.ts";
 import { ENGINE_DIR, REPO_ROOT } from "./env.ts";
 import { readJson, writeJsonAtomic } from "./json-file.ts";
 import { runEngine } from "./python.ts";
@@ -22,17 +16,8 @@ export const SHORT_HEIGHT = 1920;
  */
 const AUDIO = { sampleRate: 48000, loudnessLufs: -14, truePeakDbtp: -1.5 } as const;
 
-/**
- * The sound a Short gets when none is chosen: glass in a major pentatonic key picked from the seed.
- * Stepping by fifths makes neighbouring seeds land in distant keys, so a run of Shorts varies.
- */
-export function defaultSound(seed: number): SoundDesign {
-  return {
-    key: { tonic: NOTE_NAMES[(seed * 7) % 12] ?? "C", scale: "major-pentatonic" },
-    material: "glass",
-    reverb: 0.3,
-  };
-}
+/** Lives in the domain so the desktop app shows the same default; re-exported for the scripts. */
+export { defaultSound };
 
 export interface ShortPaths {
   dir: string;

@@ -1,5 +1,6 @@
 import type React from "react";
 import { AbsoluteFill } from "remotion";
+import { SHORTS_UI_ZONES } from "../brand/safe-area.ts";
 import { colors, fonts } from "../brand/tokens.ts";
 
 /**
@@ -14,8 +15,12 @@ export const SafeAreaGuide: React.FC = () => {
   };
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <div style={{ ...zone, left: 0, right: 0, bottom: 0, height: "20%" }} />
-      <div style={{ ...zone, right: 0, top: "45%", bottom: "20%", width: "13%" }} />
+      {SHORTS_UI_ZONES.map((z) => (
+        <div
+          key={z.name}
+          style={{ ...zone, left: `${z.left * 100}%`, right: `${z.right * 100}%`, top: `${z.top * 100}%`, bottom: `${z.bottom * 100}%` }}
+        />
+      ))}
       <div
         style={{
           position: "absolute",
