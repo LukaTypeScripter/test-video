@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
@@ -8,6 +8,32 @@ the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` re
 it is live, pin a comment asking which state viewers root for. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
 after upload; 1,115 views and 3 likes later the same day (creator: "stuck at 1.1K"). YouTube Analytics had
 no watch-time numbers yet; run `npm run youtube -- stats --record` once it does.
+New format built on branch `feat/glass-count`: S0007 `glass-50` is rendered and passes QA; it waits
+for the creator's review (watch and listen) and approval. Nothing is uploaded.
+
+## Glass count and S0007 (2026-12-14, branch `feat/glass-count`)
+
+The research (`docs/RESEARCH_2026-12-14.md`) found "how many … until it breaks" Shorts at 40K–1M
+views while state races sit near 1K. The creator chose "how many marbles until the glass breaks?"
+at about 60 s, with a counter, a glass-strength bar and the question on screen from the first frame.
+
+- Generator `glass-count` (`engine/src/invisible_engine/generators/glass_count.py`, scene in
+  `src/generators/glass-count/`): state marbles drop one at a time from a sweeping dropper into a jar
+  with a glass floor. Every hard hit cracks the pane, directly or through the pile, and bears harder
+  the more marbles lie on it. The drop pace and sweep are seeded, so the count differs by seed
+  (seeds 1–6 gave 30–41). The glass's strength is set from a first run so it gives way on one landing
+  in a window ending 8.5 s before the end; a second run breaks it on exactly that landing.
+  Slow motion on the breaking marble, shatter, the pile pours out, the answer card ("IT BROKE ON
+  MARBLE 37 · OKLAHOMA DID IT · DID YOU GUESS RIGHT?"), then the glass mends and the counter returns
+  to 0, so the loop closes.
+- `make-short -- --generator glass-count --states ...`; the desktop New Short form offers it first
+  (all 50 states, 60 s, drop order shuffled by the seed).
+- Shorts may now be 15–60 s (decision below); QA and the desktop form use the new range.
+- S0007 `glass-50`: all 50 states, 60 s, seed 1; breaks on marble 37 (Oklahoma) at 49.4 s.
+  `output/final-v002.mp4`, QA 21/21 pass (`shorts/S0007-glass-50/qa/final-v002.qa.md`). v001 warned
+  on the loop seam (the question's pulse); fixed in `a556d78`. Sound: -14.0 LUFS, limiter cut up to
+  5.6 dB (S0004 was 5.6). Claude checked stills, not playback: the creator should watch and listen
+  before approving.
 
 ## Desktop app (2026-12-14, branch `feat/desktop-app`)
 
@@ -308,6 +334,7 @@ Approved by the creator ("yea") after the proposal in the conversation. In the w
 | 2026-12-07 | Generated media reaches the renderer through a local read-only file server (range requests, CORS), not by copying into `public/` | Engineering; see Step 2.17 |
 | 2026-12-07 | Python packages are installed by `npm run setup:engine` (curl + hash check + offline uv install), and `uv run` uses `--no-sync`, because uv's own downloader stalls on this machine | Engineering; see "Machine notes" |
 | 2026-12-14 | Desktop studio app with Tauri 2, Shorts workflow first; approvals and uploads only through the existing gated scripts | Creator |
+| 2026-12-14 | Shorts may run 15–60 s (was 15–45 s), for number-guess Shorts such as the glass count | Creator |
 
 ## Open decisions
 
