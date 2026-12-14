@@ -6,7 +6,8 @@ states elimination marble race (`states-race`). The creator judged S0004 short o
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
 **Next action:** S0006 goes public on its own on 2026-12-15 at 12:00 PM New York time (17:00 UTC). Once
 it is live, pin a comment asking which state viewers root for. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
-after upload; YouTube Analytics had no watch-time numbers yet.
+after upload; 1,115 views and 3 likes later the same day (creator: "stuck at 1.1K"). YouTube Analytics had
+no watch-time numbers yet; run `npm run youtube -- stats --record` once it does.
 
 ## Desktop app (2026-12-14, branch `feat/desktop-app`)
 
