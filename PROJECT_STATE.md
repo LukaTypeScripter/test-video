@@ -4,12 +4,28 @@
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** S0006 goes public on its own on 2026-12-15 at 12:00 PM New York time (17:00 UTC). Once
-it is live, pin a comment asking which state viewers root for. S0005 is public (https://youtube.com/shorts/F0Ve3Yt2EP8): 319 views and 1 like about 2 h
-after upload; 1,115 views and 3 likes later the same day (creator: "stuck at 1.1K"). YouTube Analytics had
-no watch-time numbers yet; run `npm run youtube -- stats --record` once it does.
-New format built on branch `feat/glass-count`: S0007 `glass-50` is rendered and passes QA; it waits
-for the creator's review (watch and listen) and approval. Nothing is uploaded.
+**Next action:** the creator schedules S0007 (`I-5oKELSNUs`, uploaded Private) in Studio from the
+Invisible Layer account for 2026-12-16, 12:00 PM New York (9:00 PM GMT+4); once it is live, pin the
+drafted comment. S0005 and S0006 are public; their comments still need pinning by the creator. Run
+`npm run youtube -- stats --record` once YouTube Analytics has rows (it had none on 2026-12-15).
+
+## S0007 uploaded (2026-12-15)
+
+- Stats at 11:41 UTC: S0005 1,108 views and 3 likes, S0006 446 views (public). YouTube Analytics had
+  no rows yet, so `stats --record` saved nothing, though it still printed "Recorded" (to fix).
+- Creator asked how to find the niche. Claude proposed a 3-week test: no more state races; 3–4
+  "how many … until it breaks" Shorts with different objects; one a day at a fixed time; judge each
+  at 48 h by "viewed vs. swiped away" against the S0005/S0006 baseline; rule agreed before looking.
+- Creator: "looks good schadule it in youtube shorts, with proer comments and propper title".
+  Approved `final-v002.mp4` with `npm run approve` (QA pass). `upload.json`: "How Many Marbles Until
+  the Glass Breaks? 🫙 All 50 States", category 24, 10 tags, not made for kids (as for S0005 and S0006),
+  no cover; the description asks "What number did you guess? Comment it below!" and keeps the answer
+  out. Uploaded by API in 17.9 s as Private: video `I-5oKELSNUs`; `stats` lists it private.
+- Not scheduled: the connected Chrome is signed in to a Google account whose only channel is a
+  personal one (Studio: "you don't have permission to view this page"), and the uploader's scopes
+  (`youtube.upload`, `youtube.readonly`, `yt-analytics.readonly`) cannot set `publishAt`. Scheduling
+  by API needs the `youtube` scope (one new sign-in by the creator) and a `schedule` command.
+- Pinned comment drafted for when it is live: "What number did you guess? 👇 No rewinding."
 
 ## Glass count and S0007 (2026-12-14, branch `feat/glass-count`)
 
