@@ -4,9 +4,9 @@
 **Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
 states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
 the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** the creator schedules S0007 (`I-5oKELSNUs`, uploaded Private) in Studio from the
-Invisible Layer account for 2026-12-16, 12:00 PM New York (9:00 PM GMT+4); once it is live, pin the
-drafted comment. S0005 and S0006 are public; their comments still need pinning by the creator. Run
+**Next action:** S0007 (`I-5oKELSNUs`) is scheduled by the creator for 2026-12-16 06:00 UTC (10:00 AM
+GMT+4, 1:00 AM New York; Claude had suggested 17:00 UTC); once it is live, pin the drafted comment.
+Stats at 14:56 UTC on 2026-12-15: S0005 1,108 views, S0006 667 views. S0005 and S0006 are public; their comments still need pinning by the creator. Run
 `npm run youtube -- stats --record` once YouTube Analytics has rows (it had none on 2026-12-15).
 
 ## S0007 uploaded (2026-12-15)
