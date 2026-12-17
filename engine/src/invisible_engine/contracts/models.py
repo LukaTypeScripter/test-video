@@ -37,6 +37,33 @@ class AudioInfo(BaseModel):
     """
 
 
+class CarBox(BaseModel):
+    """
+    A bay's frame.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+class CarWheel(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    node: Annotated[int, Field(ge=0)]
+    """
+    The motion object at the wheel's centre; its scale channel is the tyre's size.
+    """
+    radius: Annotated[float, Field(gt=0.0)]
+
+
 class EscapeRingsParams(BaseModel):
     """
     A ball bounces inside spinning rings, each with a gap, playing a melody note on every bounce; it slips out ring by ring, the last escape lands the chord, and the rings draw themselves back in.
@@ -284,6 +311,144 @@ class SortingMachineParams(BaseModel):
     count: Literal[16, 32, 64, 128]
     """
     How many chips; a power of two, as the bitonic network needs.
+    """
+
+
+class CarBay(BaseModel):
+    """
+    One test bay and its car.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    car: Literal["hatchback", "sedan", "sports", "pickup", "suv", "minivan"]
+    """
+    A kind of car, drawn without any maker's badge.
+    """
+    name: Annotated[str, Field(min_length=1)]
+    color: Annotated[str, Field(pattern="^#[0-9A-F]{6}$")]
+    dark: Annotated[str, Field(pattern="^#[0-9A-F]{6}$")]
+    cell: CarBox
+    floor_y: Annotated[float, Field(alias="floorY")]
+    rail_y: Annotated[float, Field(alias="railY")]
+    node_start: Annotated[int, Field(alias="nodeStart", ge=0)]
+    node_count: Annotated[int, Field(alias="nodeCount", ge=1)]
+    outline: list[int]
+    """
+    The car's skin, in order around it.
+    """
+    belt: list[int]
+    """
+    The beltline under the windows, front to back.
+    """
+    b_pillar: Annotated[list[int], Field(alias="bPillar")]
+    """
+    The middle pillar, bottom to top.
+    """
+    windows: list[list[int]]
+    """
+    The front and rear windows, each a ring of points.
+    """
+    wheels: list[CarWheel]
+    front_light: Annotated[list[int], Field(alias="frontLight")]
+    """
+    Points whose middle is the headlight.
+    """
+    rear_light: Annotated[list[int], Field(alias="rearLight")]
+    doors: list[list[int]]
+    """
+    Door shut lines, each bottom to top.
+    """
+    slot_start: Annotated[int, Field(alias="slotStart", ge=0)]
+    """
+    The bay's first ball object; slots are reused as balls sink away.
+    """
+    slot_count: Annotated[int, Field(alias="slotCount", ge=1)]
+    out_frame: Annotated[int, Field(alias="outFrame")]
+    """
+    The car is knocked out, or -1 for the survivor.
+    """
+    out_count: Annotated[int, Field(alias="outCount", ge=0)]
+    """
+    Balls dropped on it when it went out; for the survivor, when the last rival went out.
+    """
+    window_break_frames: Annotated[list[int], Field(alias="windowBreakFrames")]
+    """
+    Per window, the frame it bursts, or -1 if it holds.
+    """
+
+
+class CarSurvivalLayout(BaseModel):
+    """
+    The bays, the cars and how car survival played out.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    schema_version: Annotated[str, Field(alias="schemaVersion", pattern="^1\\.\\d+$")]
+    """
+    Contract version, major.minor. Readers refuse an unknown major version.
+    """
+    world_width: Annotated[float, Field(alias="worldWidth", gt=0.0)]
+    world_height: Annotated[float, Field(alias="worldHeight", gt=0.0)]
+    base_ball_radius: Annotated[float, Field(alias="baseBallRadius", gt=0.0)]
+    """
+    A ball's radius at scale 1.
+    """
+    bays: Annotated[list[CarBay], Field(max_length=4, min_length=2)]
+    crush_line: Annotated[float, Field(alias="crushLine", ge=0.0, le=1.0)]
+    """
+    A car is out when its cabin is crushed to this share of its height.
+    """
+    winner: Annotated[int, Field(ge=0)]
+    order: list[int]
+    """
+    Bays in the order they went out, the survivor last.
+    """
+    drop_frames: Annotated[list[int], Field(alias="dropFrames")]
+    """
+    Every ball's release, the same moment in every bay.
+    """
+    stage_frames: Annotated[list[int], Field(alias="stageFrames")]
+    """
+    When each stage of heavier balls starts.
+    """
+    stage_names: Annotated[list[str], Field(alias="stageNames")]
+    slow_from: Annotated[list[int], Field(alias="slowFrom")]
+    """
+    Slow motion around each knockout starts; pairs with slowTo.
+    """
+    slow_to: Annotated[list[int], Field(alias="slowTo")]
+    reveal_frame: Annotated[int, Field(alias="revealFrame", ge=0)]
+    """
+    The survivor card shows.
+    """
+    rebuild_frame: Annotated[int, Field(alias="rebuildFrame", ge=0)]
+    """
+    The run starts rewinding to new cars, so the loop closes.
+    """
+
+
+class CarSurvivalParams(BaseModel):
+    """
+    Which car survives? Two to four soft-body cars stand in their own test bays while the same steel balls rain on each, heavier in stages. Dents stay, windows burst, roofs fold; a car is out when its roof is crushed to the line, and the last one standing wins. The run rewinds to new cars for the loop.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Literal["car-survival"]
+    cars: Annotated[
+        list[Literal["hatchback", "sedan", "sports", "pickup", "suv", "minivan"]],
+        Field(max_length=4, min_length=2),
+    ]
+    """
+    The cars, each kind at most once, in bay order.
     """
 
 
@@ -867,6 +1032,7 @@ class GeneratorJob(BaseModel):
         | EscapeRingsParams
         | StatesRaceParams
         | GlassCountParams
+        | CarSurvivalParams
     )
     """
     Which generator to run, with its parameters.
@@ -911,6 +1077,7 @@ class GeneratorResult(BaseModel):
         | EscapeRingsParams
         | StatesRaceParams
         | GlassCountParams
+        | CarSurvivalParams
     )
     """
     Which generator to run, with its parameters.
@@ -957,6 +1124,9 @@ class InvisibleLayerContracts(BaseModel):
     ] = None
     glass_count_layout: Annotated[
         GlassCountLayout | None, Field(alias="GlassCountLayout")
+    ] = None
+    car_survival_layout: Annotated[
+        CarSurvivalLayout | None, Field(alias="CarSurvivalLayout")
     ] = None
     media_qa_job: Annotated[MediaQaJob | None, Field(alias="MediaQaJob")] = None
     media_qa_result: Annotated[MediaQaResult | None, Field(alias="MediaQaResult")] = (

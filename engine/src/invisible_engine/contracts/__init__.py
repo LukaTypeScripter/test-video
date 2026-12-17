@@ -7,6 +7,11 @@ models.py is generated: never edit it by hand. Change the Zod schema, then run `
 from invisible_engine.contracts.models import (
     AudioInfo,
     AudioSettings,
+    CarBay,
+    CarBox,
+    CarSurvivalLayout,
+    CarSurvivalParams,
+    CarWheel,
     EscapeRingsParams,
     EventsFile,
     FileMetadata,
@@ -37,6 +42,11 @@ from invisible_engine.contracts.models import (
 __all__ = [
     "AudioInfo",
     "AudioSettings",
+    "CarBay",
+    "CarBox",
+    "CarSurvivalLayout",
+    "CarSurvivalParams",
+    "CarWheel",
     "EscapeRingsParams",
     "EventsFile",
     "FileMetadata",

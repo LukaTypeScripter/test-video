@@ -84,8 +84,25 @@ export const GlassCountParams = z
       "mends for the loop.",
   });
 
+export const CAR_TYPES = ["hatchback", "sedan", "sports", "pickup", "suv", "minivan"] as const;
+
+export const CarType = z.enum(CAR_TYPES).meta({ id: "CarType", description: "A kind of car, drawn without any maker's badge." });
+
+export const CarSurvivalParams = z
+  .strictObject({
+    type: z.literal("car-survival"),
+    cars: z.array(CarType).min(2).max(4).describe("The cars, each kind at most once, in bay order."),
+  })
+  .meta({
+    id: "CarSurvivalParams",
+    description:
+      "Which car survives? Two to four soft-body cars stand in their own test bays while the same steel balls rain " +
+      "on each, heavier in stages. Dents stay, windows burst, roofs fold; a car is out when its roof is crushed to " +
+      "the line, and the last one standing wins. The run rewinds to new cars for the loop.",
+  });
+
 export const GeneratorSpec = z
-  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams, StatesRaceParams, GlassCountParams])
+  .discriminatedUnion("type", [OrbitGridParams, SortingMachineParams, EscapeRingsParams, StatesRaceParams, GlassCountParams, CarSurvivalParams])
   .meta({ id: "GeneratorSpec", description: "Which generator to run, with its parameters." });
 
 export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
@@ -360,7 +377,73 @@ export const GlassCountLayout = z
   })
   .meta({ id: "GlassCountLayout", description: "The jar, the pane and how the glass count played out." });
 
+// ---------------------------------------------------------------------------
+// Car survival's layout: the bays, each car's points and how the run played out, written by Python
+// next to the motion. Point and ball indexes are motion object indexes. World units, y down.
+// ---------------------------------------------------------------------------
+
+export const CarBox = z
+  .strictObject({ left: z.number(), top: z.number(), right: z.number(), bottom: z.number() })
+  .meta({ id: "CarBox", description: "A bay's frame." });
+
+export const CarWheel = z
+  .strictObject({
+    node: z.int().min(0).describe("The motion object at the wheel's centre; its scale channel is the tyre's size."),
+    radius: z.number().positive(),
+  })
+  .meta({ id: "CarWheel" });
+
+export const CarBay = z
+  .strictObject({
+    car: CarType,
+    name: z.string().min(1),
+    color: HexColor,
+    dark: HexColor,
+    cell: CarBox,
+    floorY: z.number(),
+    railY: z.number(),
+    nodeStart: z.int().min(0),
+    nodeCount: z.int().min(1),
+    outline: z.array(z.int()).describe("The car's skin, in order around it."),
+    belt: z.array(z.int()).describe("The beltline under the windows, front to back."),
+    bPillar: z.array(z.int()).describe("The middle pillar, bottom to top."),
+    windows: z.array(z.array(z.int())).describe("The front and rear windows, each a ring of points."),
+    wheels: z.array(CarWheel),
+    frontLight: z.array(z.int()).describe("Points whose middle is the headlight."),
+    rearLight: z.array(z.int()),
+    doors: z.array(z.array(z.int())).describe("Door shut lines, each bottom to top."),
+    slotStart: z.int().min(0).describe("The bay's first ball object; slots are reused as balls sink away."),
+    slotCount: z.int().min(1),
+    outFrame: z.int().describe("The car is knocked out, or -1 for the survivor."),
+    outCount: z.int().min(0).describe("Balls dropped on it when it went out; for the survivor, when the last rival went out."),
+    windowBreakFrames: z.array(z.int()).describe("Per window, the frame it bursts, or -1 if it holds."),
+  })
+  .meta({ id: "CarBay", description: "One test bay and its car." });
+
+export const CarSurvivalLayout = z
+  .strictObject({
+    schemaVersion: SchemaVersion,
+    worldWidth: z.number().positive(),
+    worldHeight: z.number().positive(),
+    baseBallRadius: z.number().positive().describe("A ball's radius at scale 1."),
+    bays: z.array(CarBay).min(2).max(4),
+    crushLine: z.number().min(0).max(1).describe("A car is out when its cabin is crushed to this share of its height."),
+    winner: z.int().min(0),
+    order: z.array(z.int()).describe("Bays in the order they went out, the survivor last."),
+    dropFrames: z.array(z.int()).describe("Every ball's release, the same moment in every bay."),
+    stageFrames: z.array(z.int()).describe("When each stage of heavier balls starts."),
+    stageNames: z.array(z.string()),
+    slowFrom: z.array(z.int()).describe("Slow motion around each knockout starts; pairs with slowTo."),
+    slowTo: z.array(z.int()),
+    revealFrame: z.int().min(0).describe("The survivor card shows."),
+    rebuildFrame: z.int().min(0).describe("The run starts rewinding to new cars, so the loop closes."),
+  })
+  .meta({ id: "CarSurvivalLayout", description: "The bays, the cars and how car survival played out." });
+
 export type GeneratorSpec = z.infer<typeof GeneratorSpec>;
+export type CarSurvivalLayout = z.infer<typeof CarSurvivalLayout>;
+export type CarBay = z.infer<typeof CarBay>;
+export type CarType = z.infer<typeof CarType>;
 export type GeneratorJob = z.infer<typeof GeneratorJob>;
 export type GeneratorResult = z.infer<typeof GeneratorResult>;
 export type MotionManifest = z.infer<typeof MotionManifest>;

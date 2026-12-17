@@ -14,6 +14,7 @@ from invisible_engine.audio.wav import write_pcm16
 from invisible_engine.contracts import (
     AudioInfo,
     AudioSettings,
+    CarSurvivalParams,
     EscapeRingsParams,
     EventsFile,
     GeneratorJob,
@@ -26,6 +27,7 @@ from invisible_engine.contracts import (
     StatesRaceParams,
 )
 from invisible_engine.generators import (
+    car_survival,
     escape_rings,
     glass_count,
     orbit_grid,
@@ -61,6 +63,10 @@ def _run_generator(job: GeneratorJob, timing: Timing) -> GeneratorOutput:
     if isinstance(spec, GlassCountParams):
         return glass_count.generate(
             list(spec.states), timing, job.width, job.height, job.schema_version
+        )
+    if isinstance(spec, CarSurvivalParams):
+        return car_survival.generate(
+            list(spec.cars), timing, job.width, job.height, job.schema_version
         )
     raise ValueError(f"No generator for {type(spec).__name__}")
 

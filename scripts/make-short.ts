@@ -7,6 +7,8 @@
 //     --id S0004 --slug states-6 --title "Which state wins?"
 //   npm run make-short -- --generator glass-count --states TX,CA,FL,... --seconds 60 \
 //     --id S0007 --slug glass-50 --title "How many marbles until the glass breaks?"
+//   npm run make-short -- --generator car-survival --cars pickup,sports,minivan,hatchback --seconds 60 \
+//     --id S0008 --slug cars-4 --title "Which car survives?" --material metal
 // Sound (each optional; the default is glass, reverb 0.3, a major pentatonic key picked from the seed):
 //     --key D --scale minor-pentatonic --material wood --reverb 0.2
 // Regenerate an existing Short (reuses the result when nothing changed):
@@ -28,6 +30,7 @@ const { values, positionals } = parseArgs({
     algorithm: { type: "string", default: "bitonic" },
     rings: { type: "string", default: "8" },
     states: { type: "string" },
+    cars: { type: "string" },
     legs: { type: "string", default: "3" },
     "per-ring": { type: "string", default: "12" },
     radius: { type: "string", default: "2.2" },
@@ -78,6 +81,11 @@ function chosenGenerator(): GeneratorSpec {
     if (!values.states) throw new Error("--states needs the marbles in drop order, e.g. TX,CA,FL,NY,...");
     const states = values.states.split(",").map((code) => code.trim().toUpperCase());
     return GeneratorSpecSchema.parse({ type: "glass-count", states });
+  }
+  if (values.generator === "car-survival") {
+    if (!values.cars) throw new Error("--cars needs two to four kinds, e.g. pickup,sports,minivan,hatchback");
+    const cars = values.cars.split(",").map((kind) => kind.trim().toLowerCase());
+    return GeneratorSpecSchema.parse({ type: "car-survival", cars });
   }
   if (values.generator === "escape-rings") {
     return GeneratorSpecSchema.parse({ type: "escape-rings", rings: toNumber("rings", values.rings) });

@@ -19,6 +19,9 @@
     "GlassCountLayout": {
       "$ref": "#/$defs/GlassCountLayout"
     },
+    "CarSurvivalLayout": {
+      "$ref": "#/$defs/CarSurvivalLayout"
+    },
     "MediaQaJob": {
       "$ref": "#/$defs/MediaQaJob"
     },
@@ -117,6 +120,344 @@
         "loudnessLufs",
         "truePeakDbtp",
         "design"
+      ],
+      "additionalProperties": false
+    },
+    "CarBay": {
+      "type": "object",
+      "properties": {
+        "car": {
+          "$ref": "#/$defs/CarType"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        },
+        "dark": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        },
+        "cell": {
+          "$ref": "#/$defs/CarBox"
+        },
+        "floorY": {
+          "type": "number"
+        },
+        "railY": {
+          "type": "number"
+        },
+        "nodeStart": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nodeCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "The car's skin, in order around it."
+        },
+        "belt": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "The beltline under the windows, front to back."
+        },
+        "bPillar": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "The middle pillar, bottom to top."
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "description": "The front and rear windows, each a ring of points."
+        },
+        "wheels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarWheel"
+          }
+        },
+        "frontLight": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Points whose middle is the headlight."
+        },
+        "rearLight": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "description": "Door shut lines, each bottom to top."
+        },
+        "slotStart": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The bay's first ball object; slots are reused as balls sink away."
+        },
+        "slotCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outFrame": {
+          "type": "integer",
+          "description": "The car is knocked out, or -1 for the survivor."
+        },
+        "outCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Balls dropped on it when it went out; for the survivor, when the last rival went out."
+        },
+        "windowBreakFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Per window, the frame it bursts, or -1 if it holds."
+        }
+      },
+      "required": [
+        "car",
+        "name",
+        "color",
+        "dark",
+        "cell",
+        "floorY",
+        "railY",
+        "nodeStart",
+        "nodeCount",
+        "outline",
+        "belt",
+        "bPillar",
+        "windows",
+        "wheels",
+        "frontLight",
+        "rearLight",
+        "doors",
+        "slotStart",
+        "slotCount",
+        "outFrame",
+        "outCount",
+        "windowBreakFrames"
+      ],
+      "additionalProperties": false,
+      "description": "One test bay and its car."
+    },
+    "CarBox": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "number"
+        },
+        "top": {
+          "type": "number"
+        },
+        "right": {
+          "type": "number"
+        },
+        "bottom": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "left",
+        "top",
+        "right",
+        "bottom"
+      ],
+      "additionalProperties": false,
+      "description": "A bay's frame."
+    },
+    "CarSurvivalLayout": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d+$",
+          "description": "Contract version, major.minor. Readers refuse an unknown major version."
+        },
+        "worldWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "worldHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "baseBallRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A ball's radius at scale 1."
+        },
+        "bays": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarBay"
+          }
+        },
+        "crushLine": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "A car is out when its cabin is crushed to this share of its height."
+        },
+        "winner": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Bays in the order they went out, the survivor last."
+        },
+        "dropFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Every ball's release, the same moment in every bay."
+        },
+        "stageFrames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "When each stage of heavier balls starts."
+        },
+        "stageNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "slowFrom": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Slow motion around each knockout starts; pairs with slowTo."
+        },
+        "slowTo": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "revealFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The survivor card shows."
+        },
+        "rebuildFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The run starts rewinding to new cars, so the loop closes."
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "worldWidth",
+        "worldHeight",
+        "baseBallRadius",
+        "bays",
+        "crushLine",
+        "winner",
+        "order",
+        "dropFrames",
+        "stageFrames",
+        "stageNames",
+        "slowFrom",
+        "slowTo",
+        "revealFrame",
+        "rebuildFrame"
+      ],
+      "additionalProperties": false,
+      "description": "The bays, the cars and how car survival played out."
+    },
+    "CarSurvivalParams": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "car-survival"
+        },
+        "cars": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarType"
+          },
+          "description": "The cars, each kind at most once, in bay order."
+        }
+      },
+      "required": [
+        "type",
+        "cars"
+      ],
+      "additionalProperties": false,
+      "description": "Which car survives? Two to four soft-body cars stand in their own test bays while the same steel balls rain on each, heavier in stages. Dents stay, windows burst, roofs fold; a car is out when its roof is crushed to the line, and the last one standing wins. The run rewinds to new cars for the loop."
+    },
+    "CarType": {
+      "type": "string",
+      "enum": [
+        "hatchback",
+        "sedan",
+        "sports",
+        "pickup",
+        "suv",
+        "minivan"
+      ],
+      "description": "A kind of car, drawn without any maker's badge."
+    },
+    "CarWheel": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The motion object at the wheel's centre; its scale channel is the tyre's size."
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "node",
+        "radius"
       ],
       "additionalProperties": false
     },
@@ -433,6 +774,9 @@
         },
         {
           "$ref": "#/$defs/GlassCountParams"
+        },
+        {
+          "$ref": "#/$defs/CarSurvivalParams"
         }
       ],
       "description": "Which generator to run, with its parameters."

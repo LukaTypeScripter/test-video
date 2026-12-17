@@ -1,4 +1,4 @@
-import { EventsFile, GeneratorJob, GeneratorResult, GlassCountLayout, StatesRaceLayout } from "./generator.ts";
+import { CarSurvivalLayout, EventsFile, GeneratorJob, GeneratorResult, GlassCountLayout, StatesRaceLayout } from "./generator.ts";
 import { MediaQaJob, MediaQaResult } from "./media-qa.ts";
 
 export * from "./common.ts";
@@ -15,6 +15,7 @@ export const CONTRACT_DOCUMENTS = {
   EventsFile,
   StatesRaceLayout,
   GlassCountLayout,
+  CarSurvivalLayout,
   MediaQaJob,
   MediaQaResult,
 } as const;

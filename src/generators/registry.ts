@@ -1,6 +1,7 @@
 import type React from "react";
 import type { GeneratorResult } from "../domain/contracts/generator.ts";
 import type { Motion } from "../lib/motion.ts";
+import { CarSurvivalScene } from "./car-survival/CarSurvivalScene.tsx";
 import { EscapeRingsScene } from "./escape-rings/EscapeRingsScene.tsx";
 import { GlassCountScene } from "./glass-count/GlassCountScene.tsx";
 import { OrbitGridScene } from "./orbit-grid/OrbitGridScene.tsx";
@@ -25,4 +26,5 @@ export const GENERATOR_SCENES: Record<GeneratorType, React.FC<GeneratorSceneProp
   "escape-rings": EscapeRingsScene,
   "states-race": StatesRaceScene,
   "glass-count": GlassCountScene,
+  "car-survival": CarSurvivalScene,
 };
