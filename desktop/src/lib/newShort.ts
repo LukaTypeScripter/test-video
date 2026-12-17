@@ -1,6 +1,9 @@
 // The New Short form: its fields, its checks (the engine's own contracts), and the make-short
 // options it becomes. Mirrors scripts/make-short.ts; the engine checks everything again.
 import {
+  CAR_TYPES,
+  CarSurvivalParams,
+  type CarType,
   EscapeRingsParams,
   GeneratorSpec,
   GlassCountParams,
@@ -15,7 +18,7 @@ import { defaultSound, SHORT_SECONDS, VARIATION_NOTE_MIN } from "@engine/domain/
 export type GeneratorType = GeneratorSpec["type"];
 
 /** Newest format first. */
-export const GENERATOR_TYPES: readonly GeneratorType[] = ["glass-count", "states-race", "escape-rings", "sorting-machine", "orbit-grid"];
+export const GENERATOR_TYPES: readonly GeneratorType[] = ["car-survival", "glass-count", "states-race", "escape-rings", "sorting-machine", "orbit-grid"];
 
 const description = (schema: { meta(): { description?: string | undefined } | undefined }): string => schema.meta()?.description ?? "";
 
@@ -23,6 +26,7 @@ const description = (schema: { meta(): { description?: string | undefined } | un
 export const GENERATOR_DESCRIPTIONS: Record<GeneratorType, string> = {
   "states-race": description(StatesRaceParams),
   "glass-count": description(GlassCountParams),
+  "car-survival": description(CarSurvivalParams),
   "escape-rings": description(EscapeRingsParams),
   "sorting-machine": description(SortingMachineParams),
   "orbit-grid": description(OrbitGridParams),
@@ -33,6 +37,16 @@ export const FPS_CHOICES = [24, 30, 60] as const;
 export const TONICS = NOTE_NAMES;
 export const SCALES = ["major-pentatonic", "minor-pentatonic"] as const;
 export const MATERIALS = ["glass", "wood", "metal"] as const;
+export const CARS = CAR_TYPES;
+export const CAR_NAMES: Record<CarType, string> = {
+  hatchback: "Hatchback",
+  sedan: "Sedan",
+  sports: "Sports car",
+  pickup: "Pickup",
+  suv: "SUV",
+  minivan: "Minivan",
+};
+export const DEFAULT_CARS: readonly CarType[] = ["pickup", "sports", "minivan", "hatchback"];
 const MAX_FRAMES = 216_000;
 
 export interface NewShortForm {
@@ -51,6 +65,8 @@ export interface NewShortForm {
   /** Roster order. */
   states: string[];
   legs: number;
+  /** Bay order. */
+  cars: CarType[];
   seconds: number;
   fps: number;
   seed: number;
@@ -100,6 +116,7 @@ export function defaultForm(folders: readonly string[], seed: number): NewShortF
     escapeRings: 8,
     states: [],
     legs: 3,
+    cars: [...DEFAULT_CARS],
     seconds: 30,
     fps: 30,
     seed,
@@ -121,6 +138,8 @@ export function generatorDraft(form: NewShortForm): unknown {
       return { type: "states-race", states: form.states, legs: form.legs };
     case "glass-count":
       return { type: "glass-count", states: dropOrder(form.states, form.seed) };
+    case "car-survival":
+      return { type: "car-survival", cars: form.cars };
   }
 }
 
@@ -214,6 +233,9 @@ export function makeShortFlags(form: NewShortForm, spec: GeneratorSpec): [string
       break;
     case "glass-count":
       flags.push(["states", spec.states.join(",")]);
+      break;
+    case "car-survival":
+      flags.push(["cars", spec.cars.join(",")]);
       break;
   }
   flags.push(["seconds", String(form.seconds)], ["fps", String(form.fps)], ["seed", String(form.seed)], ["note", form.note.trim()]);

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ALL_STATES } from "../src/lib/states.ts";
-import { checkForm, defaultForm, dropOrder, GENERATOR_DESCRIPTIONS, makeShortFlags, nextShortId, type NewShortForm, slugify } from "../src/lib/newShort.ts";
+import {
+  checkForm,
+  defaultForm,
+  dropOrder,
+  GENERATOR_DESCRIPTIONS,
+  GENERATOR_TYPES,
+  makeShortFlags,
+  nextShortId,
+  type NewShortForm,
+  slugify,
+} from "../src/lib/newShort.ts";
 
 const folders = ["S0006-south-8-doors", "S0002-sort-64", "S0005-states-8-live"];
 
@@ -107,5 +117,19 @@ describe("the New Short form", () => {
     expect(flags.get("generator")).toBe("glass-count");
     expect(flags.get("states")).toBe(dropOrder(ALL_STATES, 3).join(","));
     expect(flags.has("legs")).toBe(false);
+  });
+
+  it("offers car survival first and passes the cars in bay order", () => {
+    expect(GENERATOR_TYPES[0]).toBe("car-survival");
+    const one = checkForm(form({ id: "S0008", generator: "car-survival", cars: ["pickup"], seconds: 60 }), new Set());
+    expect(one.errors.params).toMatch(/^cars: /);
+    const four = form({ id: "S0008", generator: "car-survival", cars: ["suv", "sedan", "minivan", "sports"], seconds: 60 });
+    const check = checkForm(four, new Set());
+    expect(check.errors).toEqual({});
+    if (!check.spec) throw new Error("expected a spec");
+    const flags = new Map(makeShortFlags(four, check.spec));
+    expect(flags.get("generator")).toBe("car-survival");
+    expect(flags.get("cars")).toBe("suv,sedan,minivan,sports");
+    expect(flags.has("states")).toBe(false);
   });
 });

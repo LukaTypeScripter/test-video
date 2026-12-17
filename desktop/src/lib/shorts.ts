@@ -110,6 +110,7 @@ export const GENERATOR_NAMES: Record<GeneratorSpec["type"], string> = {
   "escape-rings": "Escape rings",
   "states-race": "States race",
   "glass-count": "Glass count",
+  "car-survival": "Car survival",
 };
 
 /** "8 states · 3 legs": the parameters that tell two Shorts of one generator apart. */
@@ -125,6 +126,8 @@ export function generatorSummary(spec: GeneratorSpec): string {
       return `${spec.states.length} states · ${spec.legs} ${spec.legs === 1 ? "leg" : "legs"}`;
     case "glass-count":
       return `${spec.states.length} marbles`;
+    case "car-survival":
+      return `${spec.cars.length} cars`;
   }
 }
 

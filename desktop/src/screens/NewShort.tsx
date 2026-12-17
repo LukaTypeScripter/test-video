@@ -4,6 +4,8 @@ import { Field } from "../components/Field.tsx";
 import { useApp, useShorts, useSubmit } from "../lib/app.ts";
 import { flagUrl } from "../lib/ipc.ts";
 import {
+  CAR_NAMES,
+  CARS,
   checkForm,
   defaultForm,
   FPS_CHOICES,
@@ -123,9 +125,13 @@ export function NewShort() {
     if (task?.folder) navigate({ name: "short", folder: task.folder, tab: "review" });
   };
 
-  // The glass count is a full-minute number guess with every state; the others keep the creator's choices.
-  const selectGenerator = (generator: GeneratorType) =>
-    set(generator === "glass-count" && draft.states.length < 20 ? { generator, states: [...ALL_STATES], seconds: 60 } : { generator });
+  // The glass count is a full-minute number guess with every state; car survival is a full minute of
+  // metal. The others keep the creator's choices.
+  const selectGenerator = (generator: GeneratorType) => {
+    if (generator === "glass-count" && draft.states.length < 20) set({ generator, states: [...ALL_STATES], seconds: 60 });
+    else if (generator === "car-survival") set({ generator, seconds: 60, customSound: true, sound: { ...form.sound, material: "metal" } });
+    else set({ generator });
+  };
 
   return (
     <div className="screen screen-form">
@@ -172,6 +178,30 @@ export function NewShort() {
               <StatesPicker form={form} set={set} flagsDir={engine?.flagsDir ?? null} counted="marbles" />
               <p className="field-hint">20 to 50 states. They drop in an order shuffled by the seed; the glass breaks when the physics says so.</p>
             </>
+          )}
+          {form.generator === "car-survival" && (
+            <div className="field">
+              <span className="field-label">Cars, in bay order</span>
+              <div className="segmented" role="group" aria-label="Cars">
+                {CARS.map((car) => {
+                  const on = form.cars.includes(car);
+                  const full = !on && form.cars.length >= 4;
+                  return (
+                    <button
+                      key={car}
+                      type="button"
+                      className={on ? "is-on" : ""}
+                      aria-pressed={on}
+                      disabled={full}
+                      onClick={() => set({ cars: on ? form.cars.filter((c) => c !== car) : [...form.cars, car] })}
+                    >
+                      {CAR_NAMES[car]}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="field-hint">Two to four cars. The same balls fall on each; the seed decides how each car is built, so the winner varies.</span>
+            </div>
           )}
           {form.generator === "escape-rings" && (
             <div className="field-pair">
