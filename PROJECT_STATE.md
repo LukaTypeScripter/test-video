@@ -1,13 +1,45 @@
 # Project State
 
-**Last updated:** 2026-12-15
-**Current step:** 3 — Satisfying generators, on branch `step-2-foundation`. New format: the US
-states elimination marble race (`states-race`). The creator judged S0004 short on interactions;
-the interaction upgrade is built (commit `49992e2`) and S0005 `states-8-live` replaces S0004.
-**Next action:** S0007 (`I-5oKELSNUs`) is scheduled by the creator for 2026-12-16 06:00 UTC (10:00 AM
-GMT+4, 1:00 AM New York; Claude had suggested 17:00 UTC); once it is live, pin the drafted comment.
-Stats at 14:56 UTC on 2026-12-15: S0005 1,108 views, S0006 667 views. S0005 and S0006 are public; their comments still need pinning by the creator. Run
-`npm run youtube -- stats --record` once YouTube Analytics has rows (it had none on 2026-12-15).
+**Last updated:** 2026-12-17
+**Current step:** 3 — Satisfying generators. Newest format: car survival (`car-survival`), on
+branch `feat/car-survival` (commits `e8129ac`, `ee1abd0`), branched from `feat/glass-count`.
+**Next action:** the creator reviews S0008 `cars-4` (`shorts/S0008-cars-4/output/final-v001.mp4`,
+QA pass). Nothing is approved or uploaded until the creator says so. S0007 (`I-5oKELSNUs`) was
+scheduled by the creator for 2026-12-16 06:00 UTC; whether it went live has not been checked since.
+Once it is live, pin its drafted comment. S0005 and S0006 comments still need pinning by the
+creator. Run `npm run youtube -- stats --record` once YouTube Analytics has rows (none on 2026-12-15).
+
+## Car survival and S0008 (2026-12-17, branch `feat/car-survival`)
+
+The creator asked for car content: "get creative and create that kind of content, research and
+makle hybrid out of it, new style and everything". The research (`docs/RESEARCH_2026-12-17.md`)
+found "which car survives?" Shorts at 10K–161K views in one to two days, while "how many balls
+until…" copies and hydraulic-press clips sit near 1K. The hybrid keeps our clean simulation style
+and scoreboard and asks the car question.
+
+- Generator `car-survival` (`engine/src/invisible_engine/generators/car_survival.py`, scene in
+  `src/generators/car-survival/`): two to four generic soft-body cars (hatchback, sedan, sports,
+  pickup, SUV, minivan; no brands) in neon bays under the same steel-ball drops, heavier at 12 s,
+  22 s and 32 s of simulation. Windows crack and burst; a car is out when its roof reaches a crush
+  line chosen so knockouts are at least 4 s apart, each slowed down. The survivor card comes 1.4 s
+  after the last knockout; 4 s later the fight rewinds to new cars, so the loop closes exactly.
+- Tuning: the pickup first won every seed (its short cabin took few hits). It is now a crew cab
+  with stiffness 0.8, builds vary ±15% by seed, and retries re-roll the drop pattern. Over twelve
+  seeds while tuning: pickup 6, minivan 4, hatchback 2. The sports car was always out first; that is
+  still to fix.
+- The bays end at 0.80 of the height, clear of the caption, and stay left of the Shorts button rail
+  (the safe-area guide shows it).
+- Desktop: the New Short form offers "Car survival" first, with a picker for two to four cars.
+- S0008 `cars-4`: pickup, sports car, minivan, hatchback; seed 12, 60 s, metal sound. Sports car
+  out at 23.8 s (49 balls), hatchback at 33.1 s (65), pickup at 42.4 s (82); the minivan survives
+  82 balls with its last sliver of health. Rewind from 47.8 s. `final-v001.mp4` (standard preset):
+  QA pass on all 21 checks, -14.0 LUFS, loop seam 0.32 of a typical frame step.
+- Suggested for the upload, if approved: title "Which Car Survives? 🚗 4 Cars vs Steel Balls";
+  pinned comment "Which car did you pick? 👇 No rewinding."; the description asks for picks and
+  keeps the winner out.
+- The 3-week test agreed on 2026-12-15 was about "how many … until it breaks" Shorts. Car
+  survival is a second arm, judged by the same rule: 48 h, "viewed vs swiped away", against the
+  S0005/S0006 baseline and S0007.
 
 ## S0007 uploaded (2026-12-15)
 
